@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Galería Remedios Varo</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <style>
+        /* --- TIPOGRAFÍAS --- */
+        @font-face { font-family: 'Harmond'; src: url('./assets/fonts/Harmond-SemiBoldCondensed.otf'); font-weight: normal; font-style: normal;}
+        @font-face { font-family: 'Ginebra'; src: url('./assets/fonts/Ginebra.ttf'); font-weight: normal; font-style: normal;}
+
+        html, body { 
+            margin: 0; overflow: hidden; background-color: #000000; 
+            font-family: 'Helvetica Neue', sans-serif; 
+        }
+        
+        /* Cursor Spirit */
+        :root{ --spirit-cursor: url('assets/cursor/cursor.svg') 20 20, auto; }
+        * { cursor: var(--spirit-cursor) !important; }
+
+        #gallery-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+
+        /* --- BOTÓN VOLVER (CONSISTENTE) --- */
+        #btn-volver {
+            position: fixed;
+            top: 40px;
+            left: 40px;
+            z-index: 50; 
+            text-decoration: none;
+            color: rgba(255, 255, 255, 0.9);
+            cursor: pointer;
+            transition: transform 0.3s ease-out, color 0.3s ease-out; 
+        }
+
+        #btn-volver .material-symbols-outlined {
+            font-size: 60px; 
+            font-variation-settings: 'FILL' 0, 'wght' 50, 'GRAD' 0, 'opsz' 40;
+        }
+
+        #btn-volver:hover {
+            color: #ffffff; 
+            transform: scale(1.15);
+        }
+
+        /* --- TÍTULO (ALINEADO A LA DERECHA DEL BOTÓN) --- */
+        .page-title {
+            position: fixed; 
+            top: 48px; /* Alineado visualmente con el centro del botón */
+            left: 120px; /* A la derecha del botón */
+            font-family: 'Ginebra', serif; 
+            font-size: 38px; 
+            text-transform: uppercase;
+            letter-spacing: 4px; 
+            color: rgba(255,255,255,0.95);
+            z-index: 50; 
+            pointer-events: none;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+            margin: 0;
+            line-height: 1;
+        }
+
+        /* .scroll-hint removed per UI update */
+        @keyframes pulse { 0%{opacity:0.3} 50%{opacity:1} 100%{opacity:0.3} }
+
+        /* --- FICHA TÉCNICA (Glassmorphism) --- */
+        #info-panel {
+            position: absolute; top: 50%; left: 28%; transform: translateY(-50%); /* moved further to the right */
+            width: 180px; padding: 22px; /* reduced width further per request */
+            background: rgba(0,0,0,0.42); backdrop-filter: blur(14px); /* glass menos oscuro */
+            border: 1px solid rgba(255,255,255,0.08); border-radius: 15px;
+            color: #fff; opacity: 0; pointer-events: none; transition: opacity 0.5s; z-index: 20;
+            display: flex; flex-direction: column; gap: 10px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+        }
+        #info-panel.visible { opacity: 1; pointer-events: auto; }
+        
+        #info-title { font-family: 'Harmond', serif; font-size: 42px; margin: 0; line-height: 1; font-weight: normal; }
+        #info-meta { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; color: #aaa; margin-bottom: 6px; }
+        /* info-desc and close button removed - only title and year kept */
+
+        /* Spirit Div */
+        .spirit{
+            position: fixed; right: 28px; bottom: 28px; width: 18px; height: 18px; border-radius:50%;
+            background: radial-gradient(circle at 35% 30%, #eaffff 0%, #bffcff 25%, #66f0ff 50%, rgba(102,240,255,0.12) 70%);
+            box-shadow: 0 0 8px rgba(102,240,255,0.9), 0 0 20px rgba(102,240,255,0.35);
+            pointer-events: auto; z-index: 60; animation: spiritFloat 4s ease-in-out infinite, spiritPulse 2.6s ease-in-out infinite;
+        }
+        .spirit-info {
+            position: fixed;
+            right: 56px;
+            bottom: 28px;
+            width: 320px;
+            max-width: calc(100vw - 120px);
+            background: rgba(0,0,0,0.50); /* Oscurecido para mejor contraste */
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 18px 18px;
+            border-radius: 12px;
+            color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.12);
+            box-shadow: 0 0 40px rgba(0,0,0,0.5);
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 0.22s ease, transform 0.22s ease;
+            pointer-events: none;
+            z-index: 80;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        .spirit-info.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+        .spirit-info p { margin: 0; padding-right: 8px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 300; font-size: 12px; }
+        .spirit-copy {
+            position: absolute; right: 12px; top: 10px; background: transparent; color: #fff; border: none;
+            padding: 6px; border-radius: 8px; cursor: pointer; font-size: 12px; display:flex; align-items:center; justify-content:center;
+        }
+        .spirit-copy svg { width: 20px; height: 20px; display: block; }
+        @keyframes spiritFloat{0%{transform: translateY(0)}50%{transform: translateY(-8px)}100%{transform: translateY(0)}}
+        @keyframes spiritPulse{0%{opacity:0.9}50%{opacity:1}100%{opacity:0.9}}
+
+    </style>
+</head>
+<body>
+
+    <a href="index.html" id="btn-volver" title="Volver al inicio">
+        <span class="material-symbols-outlined">arrow_circle_left</span>
+    </a>
+
+    <div class="page-title">Galería de obras: Tarot</div>
+    
+    <!-- scroll hint removed -->
+
+    <div id="gallery-container"></div>
+
+    <div id="info-panel">
+        <h1 id="info-title">Título Obra</h1>
+        <div id="info-meta">Remedios Varo, <span id="info-year">1950</span></div>
+    </div>
+
+    <!-- spirit removed on this page (kept only on index) -->
+
+    <div id="spirit-info" class="spirit-info" aria-hidden="true">
+        <p id="spirit-text">Este proyecto es un homenaje al universo de Remedios Varo, creado para que interactúes con sus obras a través del misticismo que le inspiraba. Ojalá lo disfrutes y lo compartas, para que más almas conecten con su arte. &lt;3</p>
+        <button id="spirit-copy" class="spirit-copy" title="Copiar enlace">
+            <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#ffffff"><path d="M440-280H280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h160v80H280q-50 0-85 35t-35 85q0 50 35 85t85 35h160v80ZM320-440v-80h320v80H320Zm200 160v-80h160q50 0 85-35t35-85q0-50-35-85t-85-35H520v-80h160q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H520Z"/></svg>
+        </button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
+
+    <script>
+        // --- DATOS DE LA GALERÍA ---
+        // Recuerda: Las imágenes deben estar en assets/img/
+        const GALLERY_DATA = [
+            { file: "0_ElLoco.png", title: "El flautista", year: "1955"},
+            { file: "1_ElMago.png", title: "El minotauro", year: "1959"},
+            { file: "2_LaSacerdotisa.png", title: "Mujer saliendo del psicoanalista", year: "1960"},
+            { file: "3_LaEmperatriz.png", title: "La creación de las aves", year: "1957"},
+            { file: "4_ElEmperador.png", title: "Personaje", year: "1961"},
+            { file: "5_ElHierofante.png", title: "Fenómeno de Ingravidez", year: "1963"},
+            { file: "6_LosAmantes.png", title: "Energía cósmica", year: "1956"},
+            { file: "7_ElCarro.png", title: "Esquiador", year: "1955"},
+            { file: "8_LaFuerza.png", title: "Simpatía", year: "1955"},
+            { file: "9_ElErmitaño.png", title: "La ciencia inútil o el alquimista", year: "1955"},
+            { file: "10_RuedaDeLaFortuna.png", title: "Reflejo lunar", year: "1957"},
+            { file: "11_LaJusticia.png", title: "El llamado", year: "1961"},
+            { file: "12_ElColgado.png", title: "Niño y mariposa", year: "1961" },
+            { file: "13_LaMuerte.png", title: "Homo rodans", year: "1947" },
+            { file: "14_LaTemplanza.png", title: "Atrapaestrellas", year: "1956"},
+            { file: "15_ElDiablo.png", title: "Aurora", year: "1962"},
+            { file: "16_LaTorre.png", title: "La Huida", year: "1961"},
+            { file: "17_LaEstrella.png", title: "Papilla estelar", year: "1958"},
+            { file: "18_LaLuna.png", title: "El Gato Helecho", year: "1957"},
+            { file: "19_ElSol.png", title: "Paraíso de los gatos", year: "1955" },
+            { file: "20_ElJuicio.png", title: "Bordando el manto terrestre", year: "1961"},
+            { file: "21_ElMundo.png", title: "Naturaleza muerta resucitando", year: "1963"}
+        ];
+
+        let scene, camera, renderer, raycaster, mouse;
+        let galleryGroup;
+        let cards = [];
+        // lights exposed so we can tweak intensities during inspection
+        let ambientLight, dirLight, hemi;
+        // Slightly reduce base directional intensity to make unselected cards a touch darker
+        let originalDirIntensity = 0.48;
+        let scrollY = 0;
+        let targetScrollY = 0;
+        let isInspecting = false;
+        let inspectedCard = null;
+        let allowOutsideClose = false;
+
+        // Configuración de la galería Diagonal
+        const X_SPACING = 2.5;  // Distancia horizontal entre cartas
+        const Z_SPACING = 2.0;  // Distancia en profundidad entre cartas
+        const TOTAL_CARDS = GALLERY_DATA.length;
+
+        init();
+        animate();
+
+        function init() {
+            // Escena y Cámara
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000000); // Negro puro consistente
+            scene.fog = new THREE.FogExp2(0x000000, 0.035); // Niebla negra
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 0, 8);
+
+            // Render
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('gallery-container').appendChild(renderer.domElement);
+
+            // Luces (más natural y ligeramente más brillantes para que las cartas se lean mejor)
+            // reducir muy ligeramente la luz ambiental para atenuar las cartas no seleccionadas
+            ambientLight = new THREE.AmbientLight(0xffffff, 0.52);
+            scene.add(ambientLight);
+            // luz direccional superior, moderada
+            dirLight = new THREE.DirectionalLight(0xffffff, originalDirIntensity);
+            dirLight.position.set(2, 4, 6);
+            scene.add(dirLight);
+            // luz hemisférica para relleno suave
+            hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 0.28);
+            scene.add(hemi);
+
+            // Grupo contenedor que se moverá con el scroll
+            galleryGroup = new THREE.Group();
+            scene.add(galleryGroup);
+
+            createCards();
+
+            // Eventos
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+            
+            window.addEventListener('wheel', onScroll, {passive: false});
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('click', onClick);
+            window.addEventListener('resize', onWindowResize);
+            
+            // close button removed; use outside-click to close inspection instead
+            allowOutsideClose = false; // will be enabled shortly after opening an inspection
+            document.addEventListener('click', (ev) => {
+                if(!isInspecting || !allowOutsideClose) return;
+                const panel = document.getElementById('info-panel');
+                // detect clicks on the inspected card using raycaster so clicks ON the card don't close
+                const rect = renderer.domElement.getBoundingClientRect();
+                const mx = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+                const my = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+                raycaster.setFromCamera({ x: mx, y: my }, camera);
+                const hit = inspectedCard ? raycaster.intersectObject(inspectedCard) : [];
+                if (hit && hit.length > 0) return; // clicked the card itself -> don't close
+                if (panel && !panel.contains(ev.target)) {
+                    closeInspection();
+                }
+            });
+            
+            // Cursor Spirit logic (movimiento + interacción)
+            const spirit = document.querySelector('.spirit');
+            const spiritInfo = document.getElementById('spirit-info');
+            const copyBtn = document.getElementById('spirit-copy');
+            if(spirit) {
+                const offset = 9;
+                document.addEventListener('mousemove', e=> spirit.style.transform = `translate3d(${e.clientX - offset}px, ${e.clientY - offset}px, 0)`);
+
+                spirit.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    if(!spiritInfo) return;
+                    const visible = spiritInfo.classList.toggle('visible');
+                    spiritInfo.setAttribute('aria-hidden', visible ? 'false' : 'true');
+                });
+
+                document.addEventListener('click', (ev) => {
+                    if(!spiritInfo) return;
+                    if(spiritInfo.classList.contains('visible') && !spirit.contains(ev.target) && !spiritInfo.contains(ev.target)) {
+                        spiritInfo.classList.remove('visible');
+                        spiritInfo.setAttribute('aria-hidden','true');
+                    }
+                });
+
+                if (copyBtn) {
+                    copyBtn.addEventListener('click', async (ev) => {
+                        ev.stopPropagation();
+                        try {
+                            await navigator.clipboard.writeText(window.location.href);
+                            const previous = copyBtn.innerText;
+                            copyBtn.innerText = 'Copiado ✓';
+                            setTimeout(() => copyBtn.innerText = previous, 1400);
+                        } catch (e) {
+                            prompt('Copia este enlace:', window.location.href);
+                        }
+                    });
+                }
+            }
+        }
+
+        function createCards() {
+            const loader = new THREE.TextureLoader();
+            const geometry = new THREE.PlaneGeometry(2.2, 3.8); // Tamaño carta
+
+            GALLERY_DATA.forEach((data, i) => {
+                const texture = loader.load(`./assets/img/${data.file}`);
+                const material = new THREE.MeshStandardMaterial({ 
+                    map: texture, 
+                    side: THREE.DoubleSide,
+                    roughness: 0.4,
+                    metalness: 0.1
+                });
+
+                const mesh = new THREE.Mesh(geometry, material);
+                
+                // Posición en diagonal
+                // X aumenta hacia la derecha, Z disminuye (se aleja)
+                mesh.position.set(i * X_SPACING, 0, -i * Z_SPACING);
+                
+                // Rotación inicial sutil (mirando un poco al espectador)
+                mesh.rotation.y = -0.2; 
+
+                // Guardar posición original y color/material para restaurar luego
+                mesh.userData = { 
+                    id: i, 
+                    originalPos: mesh.position.clone(),
+                    originalRot: mesh.rotation.clone(),
+                    info: data,
+                    originalMaterialColor: material.color.clone()
+                };
+
+                galleryGroup.add(mesh);
+                cards.push(mesh);
+            });
+        }
+
+        function onScroll(event) {
+            if (isInspecting) return; 
+            targetScrollY += event.deltaY * 0.005; 
+            // Limitar scroll
+            const maxScroll = TOTAL_CARDS * 1.2; 
+            targetScrollY = Math.max(0, Math.min(targetScrollY, maxScroll));
+        }
+
+        function onMouseMove(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+            if (!isInspecting) {
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(cards);
+
+                // Resetear posición (efecto gravedad suave)
+                cards.forEach(c => {
+                    if(c !== inspectedCard) {
+                        c.position.y += (0 - c.position.y) * 0.1;
+                        c.scale.setScalar(1 + (1 - c.scale.x) * 0.1);
+                    }
+                });
+
+                if (intersects.length > 0) {
+                    const hovered = intersects[0].object;
+                    document.body.style.cursor = 'pointer';
+                    // Hover: Subir y escalar
+                    hovered.position.y += (0.8 - hovered.position.y) * 0.1;
+                    hovered.scale.setScalar(1 + (1.1 - hovered.scale.x) * 0.1);
+                } else {
+                    document.body.style.cursor = 'default';
+                }
+            } else if (inspectedCard) {
+                // Parallax en inspección
+                inspectedCard.rotation.y = (mouse.x * 0.2);
+                inspectedCard.rotation.x = (-mouse.y * 0.2);
+            }
+        }
+
+        function onClick(event) {
+            if (isInspecting) return;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(cards);
+
+            if (intersects.length > 0) {
+                inspectCard(intersects[0].object);
+            }
+        }
+
+        function inspectCard(card) {
+            isInspecting = true;
+            inspectedCard = card;
+            // scroll hint removed
+
+            // Detener movimiento del grupo adjuntando a escena
+            scene.attach(card);
+
+            // Animación al frente
+            new TWEEN.Tween(card.position)
+                .to({ x: 1.2, y: 0, z: 4 }, 1000) /* moved a bit more left (smaller X) */
+                .easing(TWEEN.Easing.Cubic.Out)
+                .start();
+
+            // Slightly reduce the brightness of the selected card, but keep most of the original
+            if (card.material && card.userData && card.userData.originalMaterialColor) {
+                try {
+                    // keep most of the original color but slightly brighter for the inspected card
+                    // (previously we softened to 0.85; now we use 0.95 and add a small emissive)
+                    card.material.color.copy(card.userData.originalMaterialColor).multiplyScalar(0.95);
+                    if (card.material.emissive) {
+                        // add a subtle emissive glow so the inspected card looks a tiny bit more illuminated
+                        card.material.emissive.setScalar(0.06);
+                    }
+                } catch (e) {}
+            }
+
+            new TWEEN.Tween(card.rotation)
+                .to({ x: 0, y: 0, z: 0 }, 1000)
+                .easing(TWEEN.Easing.Cubic.Out)
+                .start();
+            
+            // Make selected card slightly smaller instead of enlarging
+            new TWEEN.Tween(card.scale)
+                .to({ x: 0.9, y: 0.9, z: 0.9 }, 800)
+                .easing(TWEEN.Easing.Cubic.Out)
+                .start();
+
+            // Alejar fondo
+            new TWEEN.Tween(galleryGroup.position)
+                .to({ z: galleryGroup.position.z - 5 }, 1000)
+                .start();
+            
+            updateInfoPanel(card.userData.info);
+            // enable outside-click close shortly after the opening animation
+            setTimeout(()=> { allowOutsideClose = true; }, 350);
+
+            // Reduce directional light intensity slightly while the card is inspected
+            if (typeof dirLight !== 'undefined' && dirLight) {
+                new TWEEN.Tween({ i: dirLight.intensity })
+                    .to({ i: originalDirIntensity * 0.6 }, 450)
+                    .easing(TWEEN.Easing.Quadratic.Out)
+                    .onUpdate(function(o){ dirLight.intensity = o.i; })
+                    .start();
+            }
+        }
+
+        function closeInspection() {
+            if (!inspectedCard) return;
+            const card = inspectedCard;
+            const original = card.userData.originalPos;
+            const origRot = card.userData.originalRot;
+
+            document.getElementById('info-panel').classList.remove('visible');
+            // disable outside click closing while animating
+            allowOutsideClose = false;
+
+            // Devolver al grupo
+            galleryGroup.attach(card); 
+            
+            new TWEEN.Tween(card.position)
+                .to({ x: original.x, y: original.y, z: original.z }, 800)
+                .easing(TWEEN.Easing.Cubic.InOut)
+                .start();
+
+            new TWEEN.Tween(card.rotation)
+                .to({ x: origRot.x, y: origRot.y, z: origRot.z }, 800)
+                .start();
+
+            new TWEEN.Tween(card.scale)
+                .to({ x: 1, y: 1, z: 1 }, 800)
+                .onComplete(() => {
+                    // restore original material color/brightness
+                    try {
+                        if (card.material && card.userData && card.userData.originalMaterialColor) {
+                            card.material.color.copy(card.userData.originalMaterialColor);
+                            if (card.material.emissive) card.material.emissive.setScalar(0);
+                        }
+                    } catch (e) {}
+                    isInspecting = false;
+                    inspectedCard = null;
+                })
+                .start();
+            
+            new TWEEN.Tween(galleryGroup.position)
+                .to({ z: galleryGroup.position.z + 5 }, 800)
+                .start();
+
+            // Restore directional light intensity when closing the inspection
+            if (typeof dirLight !== 'undefined' && dirLight) {
+                new TWEEN.Tween({ i: dirLight.intensity })
+                    .to({ i: originalDirIntensity }, 600)
+                    .easing(TWEEN.Easing.Quadratic.Out)
+                    .onUpdate(function(o){ dirLight.intensity = o.i; })
+                    .start();
+            }
+        }
+
+        function updateInfoPanel(info) {
+            document.getElementById('info-title').innerText = info.title;
+            document.getElementById('info-year').innerText = info.year;
+            // description removed per UI change
+            setTimeout(() => {
+                document.getElementById('info-panel').classList.add('visible');
+            }, 300);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            TWEEN.update();
+
+            if (!isInspecting) {
+                scrollY += (targetScrollY - scrollY) * 0.05;
+                // Movimiento diagonal
+                galleryGroup.position.x = -scrollY * X_SPACING; 
+                galleryGroup.position.z = scrollY * Z_SPACING;
+            }
+
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>

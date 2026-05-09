@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Tarot de Remedios Varo - 3D</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <style>
+        /* 1. CARGAR TIPOGRAFÍA GINEBRA */
+        @font-face {
+            font-family: 'Harmond';
+            src: url('./assets/fonts/Harmond-SemiBoldCondensed.otf'); 
+            font-weight: normal;
+            font-style: normal;
+        }
+        @font-face {
+            font-family: 'Ginebra';
+            src: url('./assets/fonts/Ginebra.ttf');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        html, body { 
+            margin: 0; 
+            overflow: hidden; 
+            background-color: #000000; 
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        } 
+        /* custom spirit cursor: inline SVG data-uri applied globally */
+        :root{
+            --spirit-cursor: url('assets/cursor/cursor.svg') 20 20, auto;
+        }
+        * { cursor: var(--spirit-cursor) !important; }
+        
+        #tarot-container { 
+            width: 100vw; height: 100vh; position: absolute; top: 2vh; left: 0; z-index: 1;
+        }
+        
+        #ui-layer {
+            position: absolute; bottom: 6vh; width: 100%; text-align: center;
+            z-index: 10; pointer-events: none; transition: opacity 0.5s;
+        }
+
+        /* Título */
+        .page-title {
+            position: fixed;
+            top: 48px; 
+            left: 120px; 
+            font-family: 'Ginebra', serif;
+            font-size: 38px;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            color: rgba(255,255,255,0.95);
+            z-index: 50;
+            pointer-events: none;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+            margin: 0;
+            line-height: 1;
+        }
+
+        .btn-elegir {
+            pointer-events: auto; background-color: transparent;
+            color: rgba(255, 255, 255, 0.9); 
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            padding: 12px 40px; font-size: 16px; text-transform: uppercase;
+            letter-spacing: 3px; border-radius: 50px; cursor: pointer;
+            transition: all 0.4s ease; outline: none;
+        }
+        .btn-elegir:hover {
+            transform: scale(1.15);
+        }
+
+        /* ESTILOS DEL BOTÓN VOLVER */
+        #btn-volver {
+            position: fixed;
+            top: 40px;
+            left: 40px;
+            z-index: 50; 
+            text-decoration: none;
+            color: rgba(255, 255, 255, 0.9); 
+            cursor: pointer;
+            transition: transform 0.3s ease-out, color 0.3s ease-out; 
+        }
+
+        #btn-volver .material-symbols-outlined {
+            font-size: 60px; 
+            font-variation-settings: 'FILL' 0, 'wght' 50, 'GRAD' 0, 'opsz' 40;
+        }
+
+        #btn-volver:hover {
+            color: #ffffff; 
+            transform: scale(1.15);
+        }
+
+        /* ESTILOS DEL MENSAJE */
+        #mensaje-final {
+            position: absolute;
+            top: 50%;
+            right: 20%; 
+            transform: translateY(-50%);
+            width: 350px; 
+            padding: 40px;
+            border-radius: 20px;
+            
+            color: #ffffff; 
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+            
+            overflow: hidden; 
+            opacity: 0; 
+            display: none;
+            z-index: 20;
+            text-align: left;
+            line-height: 1.6;
+            
+            --bg-carta: url(''); 
+        }
+
+        #mensaje-final::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: var(--bg-carta);
+            background-size: cover;
+            background-position: center;
+            filter: blur(20px) brightness(0.4); 
+            z-index: -1; 
+            transform: scale(1.2); 
+        }
+
+        #mensaje-final h2 {
+            margin-top: 0;
+            font-family: 'Harmond', serif; 
+            font-size: 56px; 
+            font-weight: normal;
+            letter-spacing: 1.2px;
+            border-bottom: 1px solid rgba(255,255,255,0.4);
+            margin-bottom: 0px;
+            text-shadow: none; 
+        }
+        
+        #mensaje-final h4 {
+            margin-top: 30px;
+            color: #e0e0e0; 
+            font-size: 11px;      
+            font-weight: normal;  
+            text-transform: uppercase;
+            font-weight: 200;
+            letter-spacing: 1px;
+            opacity: 0.9;
+        }
+        
+        #mensaje-final p {
+            font-size: 16px;
+            color: #f0f0f0; 
+            font-weight: 300;
+            letter-spacing: 1px;
+            text-shadow: none; 
+        }
+
+        /* Spirit / luz decorativa */
+        .spirit{
+            position: fixed; right: 28px; bottom: 28px; width: 18px; height: 18px; border-radius:50%;
+            background: radial-gradient(circle at 35% 30%, #eaffff 0%, #bffcff 25%, #66f0ff 50%, rgba(102,240,255,0.12) 70%);
+            box-shadow: 0 0 8px rgba(102,240,255,0.9), 0 0 20px rgba(102,240,255,0.35);
+            pointer-events: auto; z-index: 60; animation: spiritFloat 4s ease-in-out infinite, spiritPulse 2.6s ease-in-out infinite;
+        }
+
+        /* Spirit info popup (glassmorphism like index) */
+        .spirit-info {
+            position: fixed;
+            right: 56px;
+            bottom: 28px;
+            width: 320px;
+            max-width: calc(100vw - 120px);
+            background: rgba(0,0,0,0.50); /* Oscurecido para mejor contraste */
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 18px 18px;
+            border-radius: 12px;
+            color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.12);
+            box-shadow: 0 0 40px rgba(0,0,0,0.5);
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 0.22s ease, transform 0.22s ease;
+            pointer-events: none;
+            z-index: 80;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        .spirit-info.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+        .spirit-info p { margin: 0; padding-right: 8px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 300; font-size: 12px; }
+        .spirit-copy {
+            position: absolute; right: 12px; top: 10px; background: transparent; color: #fff; border: none;
+            padding: 6px; border-radius: 8px; cursor: pointer; font-size: 12px; display:flex; align-items:center; justify-content:center;
+        }
+        .spirit-copy svg { width: 20px; height: 20px; display: block; }
+        @keyframes spiritFloat{0%{transform: translateY(0)}50%{transform: translateY(-8px)}100%{transform: translateY(0)}}
+        @keyframes spiritPulse{0%{opacity:0.9}50%{opacity:1}100%{opacity:0.9}}
+    </style>
+</head>
+<body>
+    <a href="lectura.html" id="btn-volver" title="Volver a la pantalla principal">
+        <span class="material-symbols-outlined">arrow_circle_left</span>
+    </a>
+
+    <div class="page-title">Lectura: 1 Mensaje</div>
+
+    <div id="tarot-container"></div>
+    
+    <div id="ui-layer">
+        <button id="btn-elegir" class="btn-elegir">Recibir mensaje</button>
+    </div>
+
+    <div id="mensaje-final">
+        <h2 id="titulo-carta">Nombre Carta</h2>
+        <h4 id="estado-carta">Estado</h4>
+        <p id="texto-carta">El mensaje aparecerá aquí...</p>
+    </div>
+    <!-- spirit removed on this page (kept only on index) -->
+
+    <div id="spirit-info" class="spirit-info" aria-hidden="true">
+        <p id="spirit-text">Este proyecto es un homenaje al universo de Remedios Varo, creado para que interactúes con sus obras a través del misticismo que le inspiraba. Ojalá lo disfrutes y lo compartas, para que más almas conecten con su arte. &lt;3</p>
+        <button id="spirit-copy" class="spirit-copy" title="Copiar enlace">
+            <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#ffffff"><path d="M440-280H280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h160v80H280q-50 0-85 35t-35 85q0 50 35 85t85 35h160v80ZM320-440v-80h320v80H320Zm200 160v-80h160q50 0 85-35t35-85q0-50-35-85t-85-35H520v-80h160q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H520Z"/></svg>
+        </button>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <script>
+
+// (Mantén la sección I. BASE DE DATOS igual que antes)
+const DATA_CARTAS = {
+    0: { nombre: "El Loco", archivo: "0_ElLoco.png", derecho: "El universo te pide un acto de fe pura. Confía en tu propia melodía y da el salto hacia la aventura con la despreocupación del flautista. La libertad excéntrica es tu motor de arranque.", reves: "Freno de mano. Estás actuando con temeridad ciega o estás paralizado por el miedo a empezar. Recupera tu enfoque antes de que la energía se disperse en el caos." },
+    1: { nombre: "El Mago", archivo: "1_ElMago.png", derecho: "Posees el poder de manifestación. Como el Minotauro con su cetro, tienes la voluntad, la habilidad y los recursos para dar vida a tus ideas. Es hora de crear y actuar.", reves: "Bloqueo o manipulación. Estás dispersando tu energía o siendo víctima de un engaño. Enfoca tu talento y sé honesto en tu intención para manifestar la verdad." },
+    2: { nombre: "La Sacerdotisa", archivo: "2_LaSacerdotisa.png", derecho: "Silencio y misterio. La verdad que buscas reside en el conocimiento hermético de tu interior. Confía en la intuición de tu alma y espera a que los secretos se te revelen en la quietud.", reves: "Estás ignorando una verdad o una fuerte corazonada. La superficialidad te aleja de la sabiduría. Detente, mira hacia adentro y sé honesto con tu inconsciente." },
+    3: { nombre: "La Emperatriz", archivo: "3_LaEmperatriz.png", derecho: "Plena manifestación. Tu creatividad y energía vital están en su punto máximo. Este es el momento de nutrir, gestar y disfrutar de la abundancia. Tu alquimia da vida a la belleza.", reves: "Estancamiento creativo. La energía está bloqueada por la dependencia o el ego. Libera tu potencial y conecta con la sensualidad de la naturaleza para volver a la acción." },
+    4: { nombre: "El Emperador", archivo: "4_ElEmperador.png", derecho: "Orden y dominio. Asume el mando con lógica y disciplina. Eres el arquitecto de tu realidad; establece límites claros y consolida tu posición con autoridad y estructura.", reves: "Tiranía o rigidez. Estás luchando por el control o actuando de forma dogmática. Suaviza la armadura y delega; el poder sin flexibilidad es una prisión." },
+    5: { nombre: "El Hierofante", archivo: "5_ElHierofante.png", derecho: "Búsqueda de la sabiduría. Es tiempo de aprendizaje formal, de buscar un mentor o de alinearse con una tradición que te proporcione un marco. La guía se encuentra en las leyes universales.", reves: "Rebeldía o ignorancia. Estás rechazando la sabiduría establecida o la ayuda de un maestro. Crea tu propio camino, pero no por oposición, sino por convicción." },
+    6: { nombre: "Los Amantes", archivo: "6_LosAmantes.png", derecho: "Una decisión crucial está frente a ti. Deja que la Cosmic Energy de la pasión y tus valores más altos te guíen hacia la unión o el camino correcto.", reves: "Desarmonía y conflicto. La indecisión o la tentación te causan una lucha interna. Revisa tu corazón: una elección incorrecta puede fracturar tu camino." },
+    7: { nombre: "El Carro", archivo: "7_ElCarro.png", derecho: "Voluntad de triunfo. Tienes el autocontrol y el enfoque para superar la resistencia. Conduce tu Carro con determinación, la victoria y el reconocimiento están asegurados.", reves: "Pérdida de control. Te sientes sin rumbo o te dejas arrastrar por fuerzas contradictorias. Recupera las riendas de tu vida antes de que el desorden te domine." },
+    8: { nombre: "La Fuerza", archivo: "8_LaFuerza.png", derecho: "Tu verdadera fuerza es la compasión y el coraje tranquilo. Domina tus instintos y tus miedos con la gentileza de la Sympathy. La calma es tu mayor poder.", reves: "Impotencia o agresión. Estás siendo dominado por la rabia o la debilidad. Debes recuperar tu centro: la lucha externa es un reflejo de tu caos interior." },
+    9: { nombre: "El Ermitaño", archivo: "9_ElErmitaño.png", derecho: "Introspección necesaria. Apártate del ruido y dedica tiempo a la alquimia de tu alma. La sabiduría está en la soledad y la luz que buscas está dentro de ti.", reves: "Aislamiento forzado. Te niegas a compartir o te cierras por miedo a la soledad. La terquedad te impide ver la luz y el camino. Sal de tu cueva con un propósito." },
+    10: { nombre: "Rueda de la Fortuna", archivo: "10_RuedaDeLaFortuna.png", derecho: "Giro de suerte. Estás en un punto de inflexión. Acepta el movimiento cíclico de la vida y prepárate para subir. La Lunar reflection te impulsa hacia la oportunidad.", reves: "Resistencia al cambio. Estás estancado en un patrón negativo o culpando al destino. Baja de la rueda y toma control de tu reacción ante la mala racha." },
+    11: { nombre: "La Justicia", archivo: "11_LaJusticia.png", derecho: "Equilibrio y verdad. Una decisión que exige total imparcialidad se presenta. Responde al The call con honestidad, pues tus acciones serán juzgadas con equidad.", reves: "Desequilibrio e injusticia. Estás tomando decisiones sesgadas o eres víctima de un resultado inequitativo. Corrige tu balanza y busca la verdad en los hechos." },
+    12: { nombre: "El Colgado", archivo: "12_ElColgado.png", derecho: "Rendición y nueva perspectiva. Debes hacer una pausa voluntaria o un sacrificio. Ríndete a la quietud y mira la vida al revés; solo desde ese ángulo vendrá la revelación.", reves: "Inercia y martirio. Te niegas a hacer el sacrificio necesario y te sientes atascado. Deja de victimizarte y cambia activamente tu punto de vista." },
+    13: { nombre: "La Muerte", archivo: "13_LaMuerte.png", derecho: "Transformación inevitable. Un ciclo está terminando. Despójate de lo viejo y abraza el cambio radical para evolucionar en el Homo rodans. La regeneración es tu única opción.", reves: "Resistencia al final. Te aferras a una situación caduca, prolongando el dolor. El cambio es inminente; si te resistes, la vida te moverá a la fuerza." },
+    14: { nombre: "La Templanza", archivo: "14_LaTemplanza.png", derecho: "Armonía y curación. La paciencia y la moderación te dan la maestría para mezclar fuerzas opuestas. Eres la Star Catcher alquímica, manteniendo tu centro con calma.", reves: "Desequilibrio e impaciencia. Estás actuando con exceso o hay discordia en tu entorno. Detente y reajusta tus energías antes de que el conflicto te supere." },
+    15: { nombre: "El Diablo", archivo: "15_ElDiablo.png", derecho: "Atadura y deseo. Estás cautivo por la materia, la adicción o el miedo. Reconoce que las cadenas son autoimpuestas por la fascinación de la Aurora oscura. La liberación comienza con la conciencia.", reves: "Estás rompiendo las cadenas y recuperando tu poder. La sombra retrocede y la voluntad domina el instinto. Estás en el camino hacia la liberación total." },
+    16: { nombre: "La Torre", archivo: "16_LaTorre.png", derecho: "Colapso y liberación. Una estructura rígida o una creencia falsa caerá abruptamente. Acepta esta crisis; es un despertar forzoso que te librará de lo que te estaba sofocando.", reves: "Peligro inminente. Te aferras a algo condenado a caer. Estás retrasando el inevitable colapso, lo que lo hará más doloroso. Acepta el The flight antes de que sea demasiado tarde." },
+    17: { nombre: "La Estrella", archivo: "17_LaEstrella.png", derecho: "Esperanza e inspiración. Conéctate con la guía divina. Confía en tu camino, sé generoso con tu luz y espera un futuro brillante.", reves: "Desesperanza y vacío. Has perdido la fe en ti mismo o en tu propósito. Necesitas reconectar con tu esencia; la luz no puede venir de fuera." },
+    18: { nombre: "La Luna", archivo: "18_LaLuna.png", derecho: "Ilusión e intuición. Estás en la niebla. Confía en tus instintos y presta atención a tus sueños, pues el subconsciente te habla. La verdad está oculta, sé paciente.", reves: "La niebla se disipa. La confusión está cediendo y la verdad está saliendo a la luz. La fuente de tu miedo está a punto de ser desenmascarada por la conciencia." },
+    19: { nombre: "El Sol", archivo: "19_ElSol.png", derecho: "Claridad y alegría. Disfruta de la felicidad, el éxito y la vitalidad que te rodean. Tu conciencia es plena y tu energía está radiante. El éxito es manifiesto.", reves: "Bloqueo en la felicidad. El ego o la arrogancia te impiden disfrutar de la simplicidad. Recupera tu luz y busca la alegría en lo genuino, no en el brillo superficial." },
+    20: { nombre: "El Juicio", archivo: "20_ElJuicio.png", derecho: "Despertar y renovación. Estás siendo llamado a alinear tu vida con tu propósito superior. Evalúa tu pasado y responde a la necesidad de co-crear un futuro consciente.", reves: "Autojuicio severo. Estás paralizado por el miedo a la evaluación o te niegas a perdonarte. Debes dejar atrás el pasado para responder a la llamada de tu vida." },
+    21: { nombre: "El Mundo", archivo: "21_ElMundo.png", derecho: "Culminación y plenitud. Has llegado al final de un ciclo con éxito total. Disfruta de la armonía de tu existencia. El mundo es tuyo, el círculo está completo.", reves: "Incompletitud. Te sientes estancado o incapaz de dar el último paso hacia la realización. Revisa tus limitaciones finales y comprométete a terminar lo que empezaste." }
+};
+
+        // Variables Globales
+        let scene, camera, renderer, raycaster, mouse;
+        let carrusel; 
+        let cartas = []; 
+
+        const NUM_CARTAS = 22;
+        const MASA_ANGULAR = (2 * Math.PI) / NUM_CARTAS; 
+        const RADIO = 5.5; 
+
+        // Variables para Scroll y Rotación
+        let targetRotation = 0; 
+        let currentRotation = 0; 
+        let cartaActiva = null;
+        let faseActual = 1; // 1: Selección, 2: Animación, 3: Resultado
+
+        // Cursor Spirit Logic
+        (function(){
+            const spirit = document.querySelector('.spirit');
+            const spiritInfo = document.getElementById('spirit-info');
+            const copyBtn = document.getElementById('spirit-copy');
+            if(!spirit) return;
+            const offset = 9;
+            document.addEventListener('mousemove', e=> spirit.style.transform = `translate3d(${e.clientX - offset}px, ${e.clientY - offset}px, 0)`);
+            document.addEventListener('touchmove', e=>{ if(e.touches && e.touches[0]) spirit.style.transform = `translate3d(${e.touches[0].clientX - offset}px, ${e.touches[0].clientY - offset}px, 0)`}, {passive:true});
+
+            // Interacción: click en la pelotita muestra info y permite copiar enlace
+            spirit.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                if(!spiritInfo) return;
+                const visible = spiritInfo.classList.toggle('visible');
+                spiritInfo.setAttribute('aria-hidden', visible ? 'false' : 'true');
+            });
+
+            // Cerrar si clic fuera
+            document.addEventListener('click', (ev) => {
+                if(!spiritInfo) return;
+                if(spiritInfo.classList.contains('visible') && !spirit.contains(ev.target) && !spiritInfo.contains(ev.target)) {
+                    spiritInfo.classList.remove('visible');
+                    spiritInfo.setAttribute('aria-hidden','true');
+                }
+            });
+
+            if (copyBtn) {
+                copyBtn.addEventListener('click', async (ev) => {
+                    ev.stopPropagation();
+                    try {
+                        await navigator.clipboard.writeText(window.location.href);
+                        const previous = copyBtn.innerText;
+                        copyBtn.innerText = 'Copiado ✓';
+                        setTimeout(() => copyBtn.innerText = previous, 1400);
+                    } catch (e) {
+                        // fallback: simple prompt
+                        prompt('Copia este enlace:', window.location.href);
+                    }
+                });
+            }
+        })();
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000000); 
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 8; 
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('tarot-container').appendChild(renderer.domElement);
+
+            carrusel = new THREE.Group();
+            scene.add(carrusel);
+
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            cargarCartas();
+            animate();
+
+            // --- EVENTOS ACTUALIZADOS PARA SCROLL ---
+            window.addEventListener('wheel', onScroll, {passive: false}); // Scroll
+            window.addEventListener('mousemove', onMouseMove); 
+            window.addEventListener('click', onMouseClick);    
+            window.addEventListener('resize', onWindowResize);
+
+            document.getElementById('btn-elegir').addEventListener('click', confirmarSeleccion);
+        }
+
+        function cargarCartas() {
+            const loader = new THREE.TextureLoader();
+            const geometria = new THREE.PlaneGeometry(1.1, 1.98);
+            
+            const texturaCubierta = loader.load('./assets/img/cubierta.png');
+            const materialCubierta = new THREE.MeshBasicMaterial({ 
+                map: texturaCubierta, side: THREE.DoubleSide, transparent: true 
+            });
+
+            let indices = Array.from({length: NUM_CARTAS}, (_, i) => i);
+            indices = indices.sort(() => Math.random() - 0.5); 
+
+            indices.forEach((indiceCartaReal, posicionEnRueda) => {
+                const datosCarta = DATA_CARTAS[indiceCartaReal] || {nombre: "Error", archivo: "0_ElLoco.png"};
+                const texturaFrente = loader.load(`./assets/img/${datosCarta.archivo}`);
+                const materialFrente = new THREE.MeshBasicMaterial({ 
+                    map: texturaFrente, side: THREE.FrontSide, transparent: true
+                });
+
+                const esReves = Math.random() < 0.5; 
+                if (esReves) {
+                    texturaFrente.center.set(0.5, 0.5);
+                    texturaFrente.rotation = Math.PI; 
+                }
+
+                const grupoCarta = new THREE.Group();
+                const meshCubierta = new THREE.Mesh(geometria, materialCubierta);
+                meshCubierta.rotation.y = Math.PI; 
+                
+                const meshFrente = new THREE.Mesh(geometria, materialFrente);
+                meshFrente.visible = false; 
+                meshFrente.position.z = -0.01; 
+                meshFrente.rotation.y = Math.PI; 
+                
+                grupoCarta.add(meshCubierta); 
+                grupoCarta.add(meshFrente);
+
+                const angulo = posicionEnRueda * MASA_ANGULAR;
+                grupoCarta.position.x = RADIO * Math.sin(angulo);
+                grupoCarta.position.z = RADIO * Math.cos(angulo);
+                grupoCarta.rotation.y = angulo; 
+
+                grupoCarta.userData = { 
+                    id: indiceCartaReal, 
+                    nombre: datosCarta.nombre, 
+                    esReves: esReves, 
+                    mensaje: esReves ? datosCarta.reves : datosCarta.derecho, 
+                    meshArte: meshFrente,
+                    archivoImagen: datosCarta.archivo 
+                };
+                
+                carrusel.add(grupoCarta);
+                cartas.push(grupoCarta); 
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (faseActual === 1) {
+                // Interpolación para suavizar el movimiento del scroll
+                currentRotation += (targetRotation - currentRotation) * 0.05;
+                carrusel.rotation.y = currentRotation;
+            }
+            
+            renderer.render(scene, camera);
+        }
+
+        // --- LÓGICA DE SCROLL ---
+        function onScroll(event) {
+            if (faseActual !== 1) return;
+            // Ajustamos la sensibilidad del scroll (0.002 es suave)
+            targetRotation += event.deltaY * 0.002;
+        }
+
+        function onMouseMove(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
+            
+            // Interacción Hover simple (cursor pointer)
+            if (faseActual === 1) {
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(carrusel.children, true);
+                if (intersects.length > 0) {
+                    document.body.style.cursor = 'pointer';
+                } else {
+                    document.body.style.cursor = 'default';
+                }
+            }
+        }
+
+        function onMouseClick(event) {
+            if(event.target.id === 'btn-elegir' || faseActual !== 1) return; 
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(scene.children, true); 
+
+            if (intersects.length > 0) {
+                let objetoTocado = intersects[0].object;
+                // Subir en jerarquía para encontrar el grupo de la carta
+                while(objetoTocado.parent && !objetoTocado.userData.nombre) {
+                     if(objetoTocado.parent.type === "Scene") break;
+                     objetoTocado = objetoTocado.parent;
+                }
+
+                if (objetoTocado.userData && objetoTocado.userData.nombre) {
+                    if (faseActual === 1) {
+                        // Si clicamos una carta nueva
+                        if (cartaActiva && cartaActiva !== objetoTocado) {
+                            cartaActiva.scale.set(1,1,1); // Resetear anterior
+                        }
+                        objetoTocado.scale.set(1.3, 1.3, 1.3); // Escalar seleccionada
+                        cartaActiva = objetoTocado;
+                    }
+                }
+            }
+        }
+
+        // =================================================================
+        // V. TRANSICIÓN Y REVELADO
+        // =================================================================
+        function confirmarSeleccion() {
+            if (!cartaActiva) { alert("Selecciona una carta primero."); return; }
+
+            faseActual = 2;
+
+            // Ocultar UI suavemente
+            const pageTitle = document.querySelector('.page-title');
+            if (pageTitle) { pageTitle.style.opacity = '0'; setTimeout(() => { pageTitle.style.display = 'none'; }, 360); }
+
+            const uiLayer = document.getElementById('ui-layer');
+            uiLayer.style.opacity = '0'; setTimeout(() => { uiLayer.style.display = 'none'; }, 500);
+
+            scene.attach(cartaActiva); 
+            cartaActiva.userData.meshArte.visible = true; 
+
+            const startPos = cartaActiva.position.clone();
+            const startRot = cartaActiva.rotation.clone();
+            const startScale = cartaActiva.scale.clone();
+
+            const midPos = new THREE.Vector3(0, 0, 5.5); 
+            const midRot = new THREE.Euler(0, Math.PI, 0); 
+            const midScale = new THREE.Vector3(1.25, 1.25, 1.25);
+
+            const unselectedCardData = [];
+            cartas.forEach(carta => {
+                if (carta !== cartaActiva) {
+                    const start = carta.position.clone();
+                    const final = new THREE.Vector3(
+                        start.x * 0.3 + (Math.random() - 0.5) * 0.8, 
+                        (Math.random() - 0.5) * 0.8, 
+                        start.z * 0.3 + (Math.random() - 0.5) * 0.8 
+                    );
+                    unselectedCardData.push({ carta, startPos: start, finalPos: final });
+                }
+            });
+
+            animarTransicion(1800, (t) => {
+                // Animar carta activa
+                cartaActiva.position.lerpVectors(startPos, midPos, t);
+                cartaActiva.rotation.x = startRot.x + (midRot.x - startRot.x) * t;
+                cartaActiva.rotation.y = startRot.y + (midRot.y - startRot.y) * t;
+                cartaActiva.rotation.z = startRot.z + (midRot.z - startRot.z) * t;
+                cartaActiva.scale.lerpVectors(startScale, midScale, t);
+
+                // Animar desaparición
+                const progresoOpacidad = Math.min(1, t * 3); 
+                const nuevaOpacidad = 1 - progresoOpacidad; 
+                
+                unselectedCardData.forEach(data => {
+                    data.carta.position.lerpVectors(data.startPos, data.finalPos, t);
+                    if (data.carta.children[0].material) data.carta.children[0].material.opacity = nuevaOpacidad;
+                    if (data.carta.children[1].material) data.carta.children[1].material.opacity = nuevaOpacidad;
+                });
+
+            }, () => {
+                carrusel.visible = false;
+                carrusel.clear(); 
+                setTimeout(() => { moverIzquierdaYMostrarTexto(); }, 500);
+            });
+        }
+
+        function moverIzquierdaYMostrarTexto() {
+            const startPos = cartaActiva.position.clone();
+            const finalPos = new THREE.Vector3(-1.2, 0, 5.5); 
+
+            let textoMostrado = false;
+            animarTransicion(1000, (t) => {
+                cartaActiva.position.lerpVectors(startPos, finalPos, t);
+                if (!textoMostrado && t >= 0.4) {
+                    mostrarMensajeFinal();
+                    textoMostrado = true;
+                }
+            }, () => {
+                faseActual = 3;
+            });
+        }
+
+        function mostrarMensajeFinal() {
+            const datos = cartaActiva.userData;
+            const estadoTexto = datos.esReves ? "Invertida" : "Al Derecho";
+            
+            document.getElementById('titulo-carta').innerText = datos.nombre;
+            document.getElementById('estado-carta').innerText = estadoTexto;
+            document.getElementById('texto-carta').innerText = datos.mensaje;
+
+            const cajaMensaje = document.getElementById('mensaje-final');
+            const urlImagen = `url(./assets/img/${datos.archivoImagen})`;
+            cajaMensaje.style.setProperty('--bg-carta', urlImagen);
+
+            cajaMensaje.style.display = 'block';
+            setTimeout(() => {
+                cajaMensaje.style.opacity = '1';
+                cajaMensaje.style.transition = 'opacity 1s';
+            }, 10);
+        }
+
+        function animarTransicion(duracion, onUpdate, onComplete) {
+            const startTime = performance.now();
+            function loop(currentTime) {
+                const elapsed = currentTime - startTime;
+                let progress = Math.min(elapsed / duracion, 1);
+                const ease = 1 - Math.pow(1 - progress, 3);
+                onUpdate(ease);
+                if (progress < 1) requestAnimationFrame(loop);
+                else if (onComplete) onComplete();
+            }
+            requestAnimationFrame(loop);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

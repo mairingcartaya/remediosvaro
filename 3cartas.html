@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Tarot Remedios Varo - Pasado Presente Futuro</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <style>
+        /* --- TIPOGRAFÍAS --- */
+        @font-face { font-family: 'Harmond'; src: url('./assets/fonts/Harmond-SemiBoldCondensed.otf'); font-weight: normal; font-style: normal; }
+        @font-face { font-family: 'Ginebra'; src: url('./assets/fonts/Ginebra.ttf'); font-weight: normal; font-style: normal; }
+
+        html, body { margin: 0; overflow: hidden; background-color: #000000; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; } 
+        :root{ --spirit-cursor: url('assets/cursor/cursor.svg') 20 20, auto; }
+        * { cursor: var(--spirit-cursor) !important; }
+        
+        #tarot-container { width: 100vw; height: 100vh; position: absolute; top: 2vh; left: 0; z-index: 1; }
+        #ui-layer { position: absolute; bottom: 6vh; width: 100%; text-align: center; z-index: 10; pointer-events: none; transition: opacity 0.5s; }
+
+        .page-title {
+            position: fixed; top: 48px; left: 120px; 
+            font-family: 'Ginebra', serif; font-size: 38px; text-transform: uppercase; letter-spacing: 4px; 
+            color: rgba(255,255,255,0.95); z-index: 50; pointer-events: none; text-shadow: 0 2px 10px rgba(0,0,0,0.8); margin: 0; line-height: 1;
+        }
+
+        .btn-elegir {
+            pointer-events: auto; background-color: transparent; color: rgba(255, 255, 255, 0.9); 
+            border: 2px solid rgba(255, 255, 255, 0.6); padding: 12px 40px; font-size: 16px; text-transform: uppercase;
+            letter-spacing: 3px; border-radius: 50px; cursor: pointer; transition: all 0.4s ease; outline: none; opacity: 0.5; 
+        }
+        .btn-elegir.activo { opacity: 1; transform: scale(1.05); background: rgba(255,255,255,0.1); box-shadow: 0 0 15px rgba(255,255,255,0.2); }
+        .btn-elegir.activo:hover { transform: scale(1.15); background: rgba(255,255,255,0.2); }
+
+        #btn-volver {
+            position: fixed; top: 40px; left: 40px; z-index: 50; text-decoration: none; color: rgba(255, 255, 255, 0.9);
+            cursor: pointer; transition: transform 0.3s ease-out, color 0.3s ease-out; 
+        }
+        #btn-volver .material-symbols-outlined { font-size: 60px; font-variation-settings: 'FILL' 0, 'wght' 50, 'GRAD' 0, 'opsz' 40; }
+        #btn-volver:hover { color: #ffffff; transform: scale(1.15); }
+
+        #resultados-container {
+            position: absolute; bottom: 7.5vh; left: 5%; width: 90%; padding-top: 1vh;
+            display: flex; justify-content: center; gap: 48px; z-index: 20; pointer-events: none; 
+        }
+
+        .columna-resultado {
+            flex: 1; max-width: 350px; padding: 14px 12px; border-radius: 20px; max-height: 240px;
+            color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+            overflow: hidden; opacity: 0; transform: translateY(50px); transition: opacity 1s ease, transform 1s ease;
+            position: relative; text-align: left; line-height: 1.4; --bg-carta: url(''); 
+        }
+        .columna-resultado::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background-image: var(--bg-carta); background-size: cover; background-position: center;
+            filter: blur(20px) brightness(0.4); z-index: -1; transform: scale(1.2); 
+        }
+
+        .tiempo-label { font-family: 'Ginebra', serif; font-size: 12px; color: #aaa; text-transform: uppercase; letter-spacing: 3px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 5px; margin-bottom: 10px; text-align: center; display: block; }
+        .columna-resultado h2 { margin-top: 0; font-family: 'Harmond', serif; font-size: 32px; font-weight: normal; letter-spacing: 1px; margin-bottom: 5px; text-shadow: none; }
+        .columna-resultado h4 { margin-top: 10px; color: #e0e0e0; font-size: 10px; font-weight: 200; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; }
+        .columna-resultado p { font-size: 13px; color: #f0f0f0; font-weight: 300; letter-spacing: 0.5px; text-shadow: none; max-height: 90px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.3) transparent; }
+
+        @media (max-width: 900px) {
+            #tarot-container { top: 9vh; }
+            #resultados-container { bottom: 5.5vh; padding-top: 1vh; gap: 34px; }
+            .columna-resultado { max-width: 290px; padding: 12px 10px; }
+            .columna-resultado p { max-height: 80px; }
+        }
+
+        .spirit{ position: fixed; right: 28px; bottom: 28px; width: 18px; height: 18px; border-radius:50%; background: radial-gradient(circle at 35% 30%, #eaffff 0%, #bffcff 25%, #66f0ff 50%, rgba(102,240,255,0.12) 70%); box-shadow: 0 0 8px rgba(102,240,255,0.9), 0 0 20px rgba(102,240,255,0.35); pointer-events: auto; z-index: 60; animation: spiritFloat 4s ease-in-out infinite, spiritPulse 2.6s ease-in-out infinite; }
+        .spirit-info {
+            position: fixed;
+            right: 56px;
+            bottom: 28px;
+            width: 320px;
+            max-width: calc(100vw - 120px);
+            background: rgba(0,0,0,0.50); /* Oscurecido para mejor contraste */
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 18px 18px;
+            border-radius: 12px;
+            color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.12);
+            box-shadow: 0 0 40px rgba(0,0,0,0.5);
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 0.22s ease, transform 0.22s ease;
+            pointer-events: none;
+            z-index: 80;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        .spirit-info.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+        .spirit-info p { margin: 0; padding-right: 8px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 300; font-size: 12px; }
+        .spirit-copy {
+            position: absolute; right: 12px; top: 10px; background: transparent; color: #fff; border: none;
+            padding: 6px; border-radius: 8px; cursor: pointer; font-size: 12px; display:flex; align-items:center; justify-content:center;
+        }
+        .spirit-copy svg { width: 20px; height: 20px; display: block; }
+        @keyframes spiritFloat{0%{transform: translateY(0)}50%{transform: translateY(-8px)}100%{transform: translateY(0)}}
+        @keyframes spiritPulse{0%{opacity:0.9}50%{opacity:1}100%{opacity:0.9}}
+    </style>
+</head>
+<body>
+
+    <a href="lectura.html" id="btn-volver" title="Volver">
+        <span class="material-symbols-outlined">arrow_circle_left</span>
+    </a>
+
+    <div class="page-title" id="main-title">Tirada: Pasado-Presente-Futuro</div>
+    <div id="tarot-container"></div>
+    
+    <div id="ui-layer">
+        <button id="btn-elegir" class="btn-elegir">Elegir (0/3)</button>
+    </div>
+
+    <div id="resultados-container">
+        <div class="columna-resultado" id="col-pasado">
+            <span class="tiempo-label">Pasado</span>
+            <h2 id="titulo-pasado"></h2>
+            <h4 id="estado-pasado"></h4>
+            <p id="texto-pasado"></p>
+        </div>
+        <div class="columna-resultado" id="col-presente">
+            <span class="tiempo-label">Presente</span>
+            <h2 id="titulo-presente"></h2>
+            <h4 id="estado-presente"></h4>
+            <p id="texto-presente"></p>
+        </div>
+        <div class="columna-resultado" id="col-futuro">
+            <span class="tiempo-label">Futuro</span>
+            <h2 id="titulo-futuro"></h2>
+            <h4 id="estado-futuro"></h4>
+            <p id="texto-futuro"></p>
+        </div>
+    </div>
+
+    <!-- spirit removed on this page (kept only on index) -->
+
+    <div id="spirit-info" class="spirit-info" aria-hidden="true">
+        <p id="spirit-text">Este proyecto es un homenaje al universo de Remedios Varo, creado para que interactúes con sus obras a través del misticismo que le inspiraba. Ojalá lo disfrutes y lo compartas, para que más almas conecten con su arte. &lt;3</p>
+        <button id="spirit-copy" class="spirit-copy" title="Copiar enlace">
+            <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#ffffff"><path d="M440-280H280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h160v80H280q-50 0-85 35t-35 85q0 50 35 85t85 35h160v80ZM320-440v-80h320v80H320Zm200 160v-80h160q50 0 85-35t35-85q0-50-35-85t-85-35H520v-80h160q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H520Z"/></svg>
+        </button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+
+// =================================================================
+// I. BASE DE DATOS COMPLETA (22 ARCANOS)
+// =================================================================
+        const DATA_CARTAS = {
+            0: {
+                nombre: "El Loco",
+                archivo: "0_ElLoco.png",
+                mensajes: {
+                    pasado: {
+                        derecho: "En el pasado, un acto de fe pura y despreocupación te puso en movimiento. Dejaste atrás las convenciones y tomaste un riesgo necesario, reconoce la valentía de tu primer paso en este viaje.",
+                        reves: "Un impulso imprudente, una huida o el miedo a dar el salto te hicieron tropezar. Las consecuencias de una falta de enfoque o un acto irresponsable en el pasado siguen resonando hoy."
+                    },
+                    presente: {
+                        derecho: "Estás en el umbral de lo desconocido.El universo te pide espontaneidad y que abraces la energía pura, sin ataduras. Da el salto, el vacío es solo una ilusión, y tu arte te sostiene.",
+                        reves: "Te mueves en el caos o el estancamiento. Estás bloqueando tu energía inicial, revisa tus motivaciones antes de que tu viaje se convierta en una persecución sin sentido."
+                    },
+                    futuro: {
+                        derecho: "Un futuro de inicios radicales y nuevas aventuras te espera. La vida te obligará a un despojo total, liberándote de cargas que ni sabías que llevabas. Prepárate para ser el catalizador de tu propia realidad.",
+                        reves: "Si persistes en la inercia o la locura sin propósito, el futuro solo ofrece parálisis. Es un llamado urgente a recuperar tu centro y a canalizar tu energía."
+                    }
+                }
+            },
+            1: {
+                nombre: "El Mago",
+                archivo: "1_ElMago.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Con fuerza creativa y voluntad activa, lograste manifestar un proyecto. Supiste tomar el cetro del Minotauro y fusionar lo instintivo con lo intelectual para lograr tus propósitos. Reconoce ese momento de poder y maestría.",
+                        reves: "El poder fue mal utilizado; el pasado se marcó por la manipulación, el engaño o la dispersión de tus talentos. Te enfocaste en la ilusión en lugar de la manifestación genuina."
+                    },
+                    presente:
+                    {
+                        derecho: "Tienes a tu disposición todos los elementos de la creación. Es momento de dejar de planear y empezar a hacer. Canaliza tus habilidades para dar forma a tus ideas, usando tu voluntad como el motor central de tu destino.",
+                        reves: "Cuidado con la charlatanería o el bloqueo. Tienes el potencial, pero la energía está dispersa o la utilizas para fines egoístas. Debes reenfocar tu voluntad y buscar la autenticidad en tus métodos."
+                    },
+                    futuro:
+                    {
+                        derecho: "El futuro te depara gran dominio y habilidad para influir en tu entorno. Lograrás materializar aquello que más deseas, pero recuerda que un gran poder exige una gran responsabilidad en su uso.",
+                        reves: "El futuro advierte sobre el peligro de ser víctima del engaño o de la ineficacia. Si no desarrollas disciplina, tu talento se desvanecerá sin dejar una obra tangible."
+                    }
+                }
+            },
+            2: {
+                nombre: "La Sacerdotisa",
+                archivo: "2_LaSacerdotisa.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "El conocimiento interior y la intuición te guiaron a través de una situación compleja. Como la mujer que se cubre el rostro, has accedido a profundidades de tu psique que ahora debes guardar como un tesoro íntimo.",
+                        reves: "Ignoraste una fuerte advertencia instintiva o permitiste que la información crucial fuera revelada o malinterpretada. La desconfianza en tu voz interior te costó caro."
+                    },
+                    presente:
+                    {
+                        derecho: "La verdad está en el misterio y la quietud. Deja de buscar respuestas externas y confía en el conocimiento hermético que llevas dentro. Este es un tiempo para la introspección, la paciencia y escuchar los susurros de tu inconsciente.",
+                        reves: "Estás lidiando con verdades reprimidas o te niegas a ver lo obvio. La superficialidad te impide acceder a la sabiduría. Deja de evadir tu sombra, la Sacerdotisa te pide honestidad interior."
+                    },
+                    futuro:
+                    {
+                        derecho: "Se te revelará una verdad profunda o accederás a un conocimiento crucial que transformará tu comprensión del mundo. Un encuentro con un mentor intuitivo es probable si permaneces en silencio y atento.",
+                        reves: "El futuro puede traer confusión, desconexión de tus instintos o la necesidad de defenderte de mentiras y secretos. Atiende a tu alma para evitar que el misterio se convierta en engaño."
+                    }
+                }
+            },
+            3: {
+                nombre: "La Emperatriz",
+                archivo: "3_LaEmperatriz.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Un periodo de abundancia, disfrute y éxito creativo. Como la figura en Creation of the birds, usaste la alquimia y la luz para dar vida a algo hermoso y tangible. Tu fertilidad mental y material fue clave.",
+                        reves: "Experimentaste bloqueo creativo, dependencia excesiva de otros o descuidaste tu bienestar. Un rechazo a la sensualidad o a la manifestación te limitó."
+                    },
+                    presente:
+                    {
+                        derecho: "Este es el momento de gestar y nutrir. Permite que la energía fluya a través de ti; tu entorno y tus proyectos están listos para la plena manifestación. Abraza la sensualidad de la vida y el poder de la creación artística.",
+                        reves: "Estás sufriendo estancamiento, esterilidad o celos. La energía creadora está estancada. Necesitas reconectar con la naturaleza, ser más activo en tu creación y evitar la superficialidad."
+                    },
+                    futuro:
+                    {
+                        derecho: "El futuro te asegura cosechas abundantes, crecimiento y bienestar. Un proyecto, idea o relación alcanzará su esplendor. Es la confirmación de la vida y la belleza que siembras.",
+                        reves: "El futuro advierte sobre improductividad, derroche o relaciones posesivas. Si no canalizas tu energía de forma constructiva, terminarás enfocándote solo en el lujo vacío."
+                    }
+                }
+            },
+            4: {
+                nombre: "El Emperador",
+                archivo: "4_ElEmperador.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Una figura de autoridad, orden y estructura (el Character imponente) te brindó la estabilidad necesaria. Tu disciplina fue reconocida y valorada.",
+                        reves: "Experimentaste tiranía, rigidez o exceso de control que sofocó tu creatividad o la de otros. La disciplina se convirtió en autoritarismo."
+                    },
+                    presente:
+                    {
+                        derecho: "Es tu momento de estructurar y establecer límites. Asume el mando, usa la lógica y la razón para dar forma a tu realidad. Tu capacidad de liderazgo y disciplina es el eje de tu éxito.",
+                        reves: "Estás en una lucha de poder o actuando con inflexibilidad y dogmatismo. Revisa si tus reglas están limitando tu crecimiento. Necesitas suavizar la armadura y delegar."
+                    },
+                    futuro:
+                    {
+                        derecho: "Se consolidará una posición de poder, respeto y seguridad. Tendrás la oportunidad de construir un legado duradero, pero no olvides gobernar con justicia y visión.",
+                        reves: "El futuro te advierte sobre una posible pérdida de control o el surgimiento de una figura opresora. El poder mal manejado conduce a la rigidez y al fracaso de la estructura."
+                    }
+                }
+            },
+            5: {
+                nombre: "El Hierofante",
+                archivo: "5_ElHierofante.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "La adhesión a la tradición o la enseñanza de un mentor te proporcionó el marco para comprender el mundo. Seguiste el camino y obtuviste conocimiento profundo.",
+                        reves: "Una rebeldía inmadura o la negación de la ayuda te hizo perder un apoyo fundamental o un conocimiento que pudo haberte ahorrado camino."
+                    },
+                    presente:
+                    {
+                        derecho: "Busca la guía, la estructura y el conocimiento formal. Como el estudioso en Gravity, dedícate a buscar las leyes universales. Es un tiempo para el aprendizaje formal o para ser el maestro.",
+                        reves: "Estás rechazando todo marco o convención solo por oponerte. Necesitas encontrar tu propia voz espiritual sin descartar la sabiduría de la experiencia colectiva."
+                    },
+                    futuro:
+                    {
+                        derecho: "El futuro traerá una ceremonia, un pacto o un gran avance en tu conocimiento. Serás reconocido como una autoridad, o te alinearás con un sistema de creencias que te dará paz.",
+                        reves: "El futuro puede traer la liberación de estructuras opresivas o un consejo falso. Tu desafío será crear tu propia verdad sin caer en la ignorancia ni en la ceguera."
+                    }
+                }
+            },
+            6: {
+                nombre: "Los Amantes",
+                archivo: "6_LosAmantes.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Una elección crucial se presentó, y fuiste guiado por la pasión unificadora. La unión de opuestos te llevó a un momento de armonía.",
+                        reves: "Un conflicto, una ruptura o una elección basada en la tentación te hizo tomar un camino sin armonía."
+                    },
+                    presente:
+                    {
+                        derecho: "Estás ante una decisión que definirá tu destino, no solo a nivel romántico. Deja que la Cosmic Energy (pasión pura) te impulse a la unión correcta. Es un llamado a alinear tus valores con tu acción.",
+                        reves: "Hay desarmonía interna o externa. Estás en conflicto con tus valores o incapaz de comprometerte por miedo. Revisa tu corazón y toma la decisión con total honestidad."
+                    },
+                    futuro:
+                    {
+                        derecho: "El futuro augura una relación profunda, una sociedad clave o la superación de un dilema importante. Tu destino se tejerá con el de otra persona o camino.",
+                        reves: "El futuro advierte de la separación, la indecisión paralizante o la infidelidad (a tus propios valores o a otros). Necesitas sinceridad para evitar la fractura."
+                    }
+                }
+            },
+            7: {
+                nombre: "El Carro",
+                archivo: "7_ElCarro.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Lograste una victoria por medio del autocontrol y la disciplina férrea. Superaste la resistencia y guiaste tu vida hacia el éxito.",
+                        reves: "Un fracaso en el control, la impulsividad o la falta de dirección te impidió alcanzar una meta. Te dejaste llevar por fuerzas contradictorias."
+                    },
+                    presente:
+                    {
+                        derecho: "Tu voluntad es el motor de tu triunfo. Tienes el dominio de las fuerzas que te impulsan; enfoca tu energía y avanza sin distracción. La victoria está asegurada si mantienes el rumbo.",
+                        reves: "Te sientes bloqueado, sin rumbo o arrastrado por los acontecimientos. Debes recuperar urgentemente las riendas de tu vida antes de que el desorden te domine."
+                    },
+                    futuro:
+                    {
+                        derecho: "El futuro promete una conquista, un reconocimiento público o el éxito de un viaje o proyecto ambicioso. Serás el Quiador triunfante de tu propia vida.",
+                        reves: "El futuro señala un revés, un estancamiento o la posibilidad de que tu falta de enfoque te haga perder una gran oportunidad. Revisa tu destino."
+                    }
+                }
+            },
+            8: {
+                nombre: "La Fuerza",
+                archivo: "8_LaFuerza.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Tu mayor triunfo fue superado con gentileza, coraje y compasión. Dominaste una pasión o un gran reto mediante la Sympathy y el amor.",
+                        reves: "Actuaste con miedo, tiranía o agresividad. Usaste la fuerza bruta en lugar de la compasión, lo que te trajo consecuencias negativas."
+                    },
+                    presente:
+                    {
+                        derecho: "La verdadera fortaleza reside en tu espíritu y tu capacidad para la empatía. Enfrenta los desafíos con paciencia y calma. La ternura es tu mayor arma contra la bestia.",
+                        reves: "Te sientes impotente, superado por las pasiones o incapaz de controlar una situación. Deja de luchar contra ti mismo; la calma es tu puerta de salida."
+                    },
+                    futuro:
+                    {
+                        derecho: "Desarrollarás una resistencia inquebrantable y la capacidad de apaciguar situaciones complejas. Tu confianza y coraje serán ejemplares para otros.",
+                        reves: "El futuro advierte de una pérdida de poder personal o de ser víctima de la opresión. Cultiva tu paz interior para que tu fuerza no se desmorone."
+                    }
+                }
+            },
+            9: {
+                nombre: "El Ermitaño",
+                archivo: "9_ElErmitaño.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Un periodo de retiro y soledad buscada te proporcionó la sabiduría que hoy te sostiene. Te dedicaste a la Alquimia o ciencia inútil de tu espíritu.",
+                        reves: "Temiste a la soledad o te aislaste de forma innecesaria, perdiendo la oportunidad de obtener una perspectiva valiosa."
+                    },
+                    presente:
+                    {
+                        derecho: "Necesitas la introspección. Apártate del ruido y dedica tiempo a la investigación interna. La luz que buscas está en tu propia lámpara, esperando ser descubierta en el silencio.",
+                        reves: "Estás en un aislamiento forzado, terco o negándote a compartir tu sabiduría. El Ermitaño al revés es soledad sin propósito; debes volver a conectar con el mundo."
+                    },
+                    futuro:
+                    { derecho: "Serás un faro o un guía para otros. La sabiduría obtenida en tu soledad te dará una perspectiva única para ayudar a quienes buscan un camino.",
+                    reves: "El futuro señala un periodo de oscuridad, desconfianza o la incapacidad de encontrar la verdad por tu cerrazón. Abre la mano que sostiene la lámpara."
+                }
+                }
+            },
+            10: {
+                nombre: "Rueda de la Fortuna",
+                archivo: "10_RuedaDeLaFortuna.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Un giro positivo del destino impulsó tu vida hacia adelante. El ciclo que se cerró te dejó en un lugar mejor, impulsado por la Lunar reflection y sus mareas.",
+                        reves: "Un revés o una racha negativa te hizo sentir atrapado en un patrón que se repetía sin cesar. El ciclo te aplastó temporalmente."
+                    },
+                    presente:
+                    {
+                        derecho: "Estás en un punto de inflexión inminente. Acepta que el cambio es constante y que la suerte te sonríe. Es el momento perfecto para tomar riesgos calculados.",
+                        reves: "Estás resistiendo el cambio o culpando al destino por tu falta de acción. La inercia te mantiene en el fondo de la rueda. Es hora de actuar con responsabilidad."
+                    },
+                    futuro:
+                    {
+                        derecho: "El futuro trae un cambio de ciclo importante, una gran oportunidad o un golpe de fortuna que alterará tu camino. Prepárate para subir y abrazar lo inesperado.",
+                        reves: "El futuro advierte de una posible mala racha o un ciclo negativo que te hará sentir impotente. Es un llamado a la humildad y a tomar control de tu reacción."
+                }
+                }
+            },
+            11: {
+                nombre: "La Justicia",
+                archivo: "11_LaJusticia.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "La equidad y la razón prevalecieron. Recibiste un resultado justo, o hiciste una elección que restauró el equilibrio en tu vida.",
+                        reves: "Una gran injusticia o un prejuicio marcó un evento pasado. El resultado fue sesgado y afectó negativamente tu posición."
+                    },
+                    presente:
+                    {
+                        derecho: "Te enfrentas a una decisión que exige total imparcialidad. Responde al The call con honestidad, verdad y sin prejuicios. El equilibrio depende de tu acción.",
+                        reves: "Estás actuando con desequilibrio o parcialidad. No eres honesto contigo mismo o con otros. Necesitas corregir la balanza antes de que la situación te supere."
+                    },
+                    futuro:
+                    {
+                        derecho: "Un asunto legal, un contrato o una importante rendición de cuentas resultará con equidad. La verdad saldrá a la luz, forzando un balance.",
+                        reves: "El futuro advierte de un resultado injusto o la necesidad de enfrentar las consecuencias de tus propias acciones desequilibradas. Sé ético en todo momento."
+                    }
+                }
+            },
+            12: {
+                nombre: "El Colgado",
+                archivo: "12_ElColgado.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "El sacrificio y la suspensión (como la contemplación del niño y la mariposa) te permitieron ver la vida desde una perspectiva radicalmente nueva.",
+                        reves: "Te negaste a hacer un sacrificio necesario, o perdiste tiempo por inercia en lugar de por una elección consciente."
+                    },
+                    presente:
+                    {
+                        derecho: "Estás en un momento de pausa forzada. No luches contra la inmovilidad; ríndete y permite que la quietud te traiga una revelación. Mira el mundo al revés para encontrar la verdad.",
+                        reves: "Te sientes atascado, estancado o te victimizas. Deja de lamentarte; el único que te tiene colgando es tu propia resistencia a cambiar de perspectiva."
+                    },
+                    futuro:
+                    {
+                        derecho: "Un periodo de espera o un sacrificio voluntario será necesario para alcanzar un bien superior. La verdadera liberación viene de la renuncia al control.",
+                        reves: "El futuro advierte de sacrificios inútiles o un estancamiento prolongado. Debes romper con tu pasividad y retomar el control de tu vida."
+                    }
+                }
+            },
+            13: {
+                nombre: "La Muerte",
+                archivo: "13_LaMuerte.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Una transformación profunda y sin retorno cerró un capítulo. Te despojaste de la vieja piel para evolucionar en un nuevo ser, como el Homo rodans.",
+                        reves: "Te aferraste con terquedad al pasado, prolongando el dolor y la inestabilidad por miedo a la pérdida."
+                    },
+                    presente:
+                    {
+                        derecho: "Estás en medio de la metamorfosis. No temas al final, despréndete de las formas caducas y abraza el cambio radical. Esta muerte simbólica es necesaria para la regeneración.",
+                        reves: "Estás resistiendo el cambio. La vida te exige una limpieza y una mudanza que te niegas a realizar. Tu estancamiento te consume energía vital."
+                    },
+                    futuro:
+                    {
+                        derecho: "Se avecina un final inevitable que forzará un nuevo y poderoso comienzo. Acepta que esta transformación es el camino a tu siguiente nivel de existencia.",
+                        reves: "El futuro advierte de un bloqueo en el progreso o un cambio traumático que será impuesto externamente debido a tu resistencia. La vida te moverá a la fuerza."
+                    }
+                }
+            },
+            14: {
+                nombre: "La Templanza",
+                archivo: "14_LaTemplanza.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "La paciencia, la moderación y la mezcla armoniosa de elementos te trajeron un resultado sanador. Lograste la alquimia con calma.",
+                        reves: "La impaciencia, el exceso o la discordia impidieron que una situación sanara o madurara correctamente."
+                    },
+                    presente:
+                    {
+                        derecho: "Necesitas calma, balance y mesura. Estás realizando una alquimia delicada, mezclando fuerzas opuestas con maestría. Mantén el equilibrio y la paciencia, como la Star Catcher.",
+                        reves: "Hay desequilibrio, conflicto interno o estás siendo impulsivo. Necesitas tomarte un tiempo para reajustar tus energías antes de interactuar con el mundo."
+                    },
+                    futuro:
+                    {
+                        derecho: "El futuro promete curación, estabilidad y el logro de tus metas a través de un enfoque pacífico. La armonía será tu estado natural.",
+                        reves: "El futuro advierte de la falta de moderación y la desarmonía. Tienes que enfocarte en tu salud y tu centro, o las cosas se saldrán de control."
+                    }
+                }
+            },
+            15: {
+                nombre: "El Diablo",
+                archivo: "15_ElDiablo.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Una obsesión, atadura material o fascinación oscura te mantuvo cautivo. Reconoce que fuiste consciente de tu propia jaula.",
+                        reves: "Lograste una liberación de una atadura tóxica o una adicción. La comprensión de tu sombra te empoderó para seguir adelante."
+                    },
+                    presente:
+                    {
+                        derecho: "Eres esclavo de un deseo, una adicción, el miedo o la codicia. El portal de Aurora te fascina, pero te atrapa. Mira la luz del día y corta las cadenas autoimpuestas.",
+                        reves: "Estás rompiendo las cadenas y recuperando tu poder. La influencia negativa está retrocediendo, y tu voluntad domina al instinto."
+                    },
+                    futuro:
+                    {
+                        derecho: "El futuro te advierte sobre una fuerte tentación, manipulación o dependencia. El riesgo de perder el control ante el poder y la materia es inminente.",
+                        reves: "El futuro señala que superarás tus miedos más profundos y tentaciones. Lograrás la maestría sobre tu sombra y te liberarás completamente."
+                    }
+                }
+            },
+            16: {
+                nombre: "La Torre",
+                archivo: "16_LaTorre.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Un colapso repentino, la expulsión o la caída de estructuras obsoletas te liberó de forma traumática. El evento fue un doloroso despertar.",
+                        reves: "Evitaste un desastre mayor o el colapso se manifestó a una escala menor de lo esperado. La lección, sin embargo, debe ser aprendida."
+                    },
+                    presente: {
+                        derecho: "Estás en medio de una crisis y una revelación devastadora. La estructura que te da seguridad va a caer. Deja ir lo que se va para evitar que te arrastre en The flight.",
+                        reves: "Te estás aferrando a algo condenado a caer. Estás retrasando el inevitable colapso, lo que lo hará más doloroso. Acepta la liberación antes de que sea demasiado tarde."
+                    },
+                    futuro: {
+                        derecho: "Se avecina un evento que romperá con tu zona de confort, forzando un cambio radical e inmediato. Acepta que la destrucción es el único camino a una base más sólida.",
+                        reves: "El futuro advierte sobre una crisis silenciosa o la incapacidad de aprender de la destrucción. Debes liberar la tensión interna para evitar la explosión."
+                    }
+                }
+            },
+            17: {
+                nombre: "La Estrella",
+                archivo: "17_LaEstrella.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Un momento de paz, inspiración y fe renovada te guió. La generosidad del universo te sostuvo en la oscuridad.",
+                        reves: "La pérdida de fe o un cinismo te hicieron dudar de tu propósito y te desconectaste de tu propia luz interior."
+                    },
+                    presente:
+                    {
+                        derecho: "Estás conectado con la esperanza y la guía divina. Eres el Star Maker de tu propia vida. Sigue tu inspiración, sé generoso con tu energía y confía en el futuro.",
+                        reves: "Sufres de desesperanza, desánimo o te sientes vacío. Necesitas reconectar urgentemente con tu esencia y tu propósito. Tu energía está estancada."
+                    },
+                    futuro:
+                    {
+                        derecho: "El futuro te trae gran inspiración, un periodo de calma y la realización de un deseo. El universo te da la certeza de que estás en el camino correcto.",
+                        reves: "El futuro advierte de una falta de inspiración, una promesa rota o una visión nublada. Debes reavivar la llama de la fe en ti mismo para avanzar."
+                    }
+                }
+            },
+            18: {
+                nombre: "La Luna",
+                archivo: "18_LaLuna.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Un periodo de confusión, ilusión y miedos dominó tu pasado. Tuviste que confiar en tus instintos, navegando un paisaje onírico e incierto.",
+                        reves: "Finalmente rompiste con un engaño o una ilusión que te mantenía cautivo. La verdad salió a la luz, aunque fue dolorosa."
+                    },
+                    presente:
+                    {
+                        derecho: "Estás en un camino brumoso donde la realidad es incierta. Escucha a tu intuición y a tus instintos. Presta atención a los sueños, pues el subconsciente te está hablando en metáforas.",
+                        reves: "La niebla se está disipando. Las verdades ocultas están emergiendo, y la fuente de tu miedo está a punto de ser desenmascarada por la conciencia."
+                    },
+                    futuro:
+                    { derecho: "El futuro te invita a explorar tus miedos más profundos e ilusiones. Debes enfrentarte a aquello que te aterra en la oscuridad para encontrar el camino a la verdad.",
+                    reves: "El futuro trae alivio y claridad después de un periodo de gran incertidumbre. La ilusión se desvanece, y podrás avanzar con certeza."
+                    }
+                }
+            },
+            19: {
+                nombre: "El Sol",
+                archivo: "19_ElSol.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Un tiempo de gran claridad, éxito y vitalidad. Brindaste luz y conciencia, y disfrutaste de la felicidad y el reconocimiento.",
+                        reves: "Una falta de confianza o la ignorancia de tu propia luz hizo que el éxito no fuera tan grande como pudo haber sido."
+                    },
+                    presente:
+                    {
+                        derecho: "Estás en la plena luz del día. Disfruta de la alegría, la claridad y el éxito manifiesto. Tu energía vital está radiante y es compartida con el mundo.",
+                        reves: "Estás sufriendo un bloqueo en tu felicidad o hay arrogancia. Debes buscar la alegría en la autenticidad y la humildad, no en el brillo superficial."
+                    },
+                    futuro:
+                    { derecho: "El futuro te promete gran éxito, realización y una felicidad duradera. La conciencia plena te iluminará.",
+                    reves: "El futuro advierte de un pequeño contratiempo o falta de claridad en un proyecto. La verdad está ahí, pero debes trabajar para que brille sin pretensiones."
+                    }
+                }
+            },
+            20: {
+                nombre: "El Juicio",
+                archivo: "20_ElJuicio.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Un juicio, evaluación o un gran despertar te llevó a una profunda renovación. Te alineaste con tu propósito superior.",
+                        reves: "Una mala decisión o un miedo al cambio te hizo perder una oportunidad de renovación espiritual o profesional."
+                    },
+                    presente:
+                    {
+                        derecho: "Estás siendo llamado a una nueva conciencia. Evalúa honestamente tu vida y responde a la necesidad de co-crear con el universo, como al Bordar el manto terrestre.",
+                        reves: "Estás sufriendo un autojuicio severo o una resistencia a dejar atrás el pasado. El miedo te impide responder a la llamada de tu vida."
+                    },
+                    futuro:
+                    {
+                        derecho: "El futuro traerá una renovación total, una llamada profesional o la necesidad de tomar una decisión con consecuencias duraderas. La vida te da una segunda oportunidad.",
+                        reves: "El futuro advierte de un resultado negativo de un juicio o una oportunidad perdida de avanzar. Debes perdonarte y aceptar la renovación."
+                    }
+                }
+            },
+            21: {
+                nombre: "El Mundo",
+                archivo: "21_ElMundo.png",
+                mensajes: {
+                    pasado:
+                    {
+                        derecho: "Alcanzaste una gran meta, una culminación y un éxito completo. El ciclo de vida que se cerró fue una obra de arte, como la Naturaleza muerta resucitando.",
+                        reves: "Un objetivo no fue completado por falta de compromiso o por una conclusión insatisfactoria que te dejó una sensación de vacío."
+                    },
+                    presente:
+                    {
+                        derecho: "Estás en la plenitud, la integración y el éxito total. Disfruta de la armonía de tu existencia y la recompensa de tu largo viaje. El mundo es tuyo.",
+                        reves: "Te sientes incompleto, atascado o incapaz de dar el último paso hacia la culminación. Debes reevaluar tus limitaciones autoimpuestas."
+                    },
+                    futuro:
+                    {
+                        derecho: "El futuro asegura la realización de tus sueños, un viaje importante o la finalización exitosa de un ciclo de vida con gran satisfacción.",
+                        reves: "El futuro advierte de que no alcanzarás tu potencial completo si no rompes con las limitaciones autoimpuestas. El éxito está cerca, pero exige tu compromiso final."
+                    }
+                }
+            }
+        }; 
+
+        let scene, camera, renderer, raycaster, mouse;
+        let carrusel; 
+        let cartas = []; 
+        let cartasSeleccionadas = []; 
+
+        const NUM_CARTAS = 22;
+        const MASA_ANGULAR = (2 * Math.PI) / NUM_CARTAS; 
+        const RADIO = 5.5; 
+
+        // Variables Scroll
+        let targetRotation = 0; 
+        let currentRotation = 0; 
+        let faseActual = 1; 
+
+        (function(){
+            const spirit = document.querySelector('.spirit');
+            const spiritInfo = document.getElementById('spirit-info');
+            const copyBtn = document.getElementById('spirit-copy');
+            if(!spirit) return;
+            const offset = 9;
+            document.addEventListener('mousemove', e=> spirit.style.transform = `translate3d(${e.clientX - offset}px, ${e.clientY - offset}px, 0)`);
+            document.addEventListener('touchmove', e=>{ if(e.touches && e.touches[0]) spirit.style.transform = `translate3d(${e.touches[0].clientX - offset}px, ${e.touches[0].clientY - offset}px, 0)`}, {passive:true});
+
+            spirit.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                if(!spiritInfo) return;
+                const visible = spiritInfo.classList.toggle('visible');
+                spiritInfo.setAttribute('aria-hidden', visible ? 'false' : 'true');
+            });
+
+            document.addEventListener('click', (ev) => {
+                if(!spiritInfo) return;
+                if(spiritInfo.classList.contains('visible') && !spirit.contains(ev.target) && !spiritInfo.contains(ev.target)) {
+                    spiritInfo.classList.remove('visible');
+                    spiritInfo.setAttribute('aria-hidden','true');
+                }
+            });
+
+            if (copyBtn) {
+                copyBtn.addEventListener('click', async (ev) => {
+                    ev.stopPropagation();
+                    try {
+                        await navigator.clipboard.writeText(window.location.href);
+                        const previous = copyBtn.innerText;
+                        copyBtn.innerText = 'Copiado ✓';
+                        setTimeout(() => copyBtn.innerText = previous, 1400);
+                    } catch (e) {
+                        prompt('Copia este enlace:', window.location.href);
+                    }
+                });
+            }
+        })();
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000000); 
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 8; 
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('tarot-container').appendChild(renderer.domElement);
+
+            carrusel = new THREE.Group();
+            scene.add(carrusel);
+
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            cargarCartas();
+            animate();
+
+            // --- EVENTOS MODIFICADOS ---
+            // Scroll para girar el carrusel
+            window.addEventListener('wheel', onScroll, {passive: false});
+            
+            // Mouse para selección y hover
+            window.addEventListener('mousemove', onMouseMove); 
+            window.addEventListener('click', onMouseClick);    
+            window.addEventListener('resize', onWindowResize);
+
+            document.getElementById('btn-elegir').addEventListener('click', confirmarSeleccion);
+        }
+
+        function cargarCartas() {
+            const loader = new THREE.TextureLoader();
+            const geometria = new THREE.PlaneGeometry(1.2, 2.1);
+            
+            const texturaCubierta = loader.load('./assets/img/cubierta.png');
+            const materialCubierta = new THREE.MeshBasicMaterial({ 
+                map: texturaCubierta, side: THREE.DoubleSide, transparent: true 
+            });
+
+            let indices = Array.from({length: NUM_CARTAS}, (_, i) => i);
+            indices = indices.sort(() => Math.random() - 0.5); 
+
+            indices.forEach((indiceCartaReal, posicionEnRueda) => {
+                const datosCarta = DATA_CARTAS[indiceCartaReal] || DATA_CARTAS[0]; // Fallback a El Loco si no existe
+                const texturaFrente = loader.load(`./assets/img/${datosCarta.archivo}`);
+                const materialFrente = new THREE.MeshBasicMaterial({ 
+                    map: texturaFrente, side: THREE.FrontSide, transparent: true
+                });
+
+                const esReves = Math.random() < 0.5; 
+                if (esReves) {
+                    texturaFrente.center.set(0.5, 0.5);
+                    texturaFrente.rotation = Math.PI; 
+                }
+
+                const grupoCarta = new THREE.Group();
+                
+                const meshCubierta = new THREE.Mesh(geometria, materialCubierta);
+                meshCubierta.rotation.y = Math.PI; 
+                
+                const meshFrente = new THREE.Mesh(geometria, materialFrente);
+                meshFrente.visible = false; 
+                meshFrente.position.z = -0.01; 
+                meshFrente.rotation.y = Math.PI; 
+                
+                grupoCarta.add(meshCubierta); 
+                grupoCarta.add(meshFrente);
+
+                const angulo = posicionEnRueda * MASA_ANGULAR;
+                grupoCarta.position.x = RADIO * Math.sin(angulo);
+                grupoCarta.position.z = RADIO * Math.cos(angulo);
+                grupoCarta.rotation.y = angulo; 
+
+                grupoCarta.userData = { 
+                    id: indiceCartaReal, 
+                    nombre: datosCarta.nombre, 
+                    esReves: esReves, 
+                    meshArte: meshFrente,
+                    archivoImagen: datosCarta.archivo,
+                    seleccionada: false
+                };
+                
+                carrusel.add(grupoCarta);
+                cartas.push(grupoCarta); 
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (faseActual === 1) {
+                // Suavizado de rotación
+                currentRotation += (targetRotation - currentRotation) * 0.05;
+                carrusel.rotation.y = currentRotation;
+            }
+            renderer.render(scene, camera);
+        }
+
+        // --- LÓGICA SCROLL ---
+        function onScroll(event) {
+            if (faseActual !== 1) return;
+            // Ajustamos la sensibilidad del scroll
+            targetRotation += event.deltaY * 0.002;
+        }
+
+        // --- INTERACCIÓN MOUSE (SELECCIÓN MEJORADA) ---
+        function onMouseMove(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
+            
+            if (faseActual === 1) {
+                raycaster.setFromCamera(mouse, camera);
+                // Intersectamos recursivamente para capturar hijos (mesh) o grupos
+                const intersects = raycaster.intersectObjects(carrusel.children, true);
+
+                if (intersects.length > 0) {
+                    document.body.style.cursor = 'pointer';
+                } else {
+                    document.body.style.cursor = 'default';
+                }
+            }
+        }
+
+        function onMouseClick(event) {
+            if(event.target.id === 'btn-elegir' || faseActual !== 1) return; 
+
+            raycaster.setFromCamera(mouse, camera);
+            // 'true' activa la recursividad para detectar las mallas dentro de los grupos
+            const intersects = raycaster.intersectObjects(carrusel.children, true); 
+
+            if (intersects.length > 0) {
+                // Obtenemos el primer objeto golpeado
+                let objetoTocado = intersects[0].object;
+                
+                // Subimos en la jerarquía hasta encontrar el Grupo que tiene 'userData'
+                // (el objeto que creamos en cargarCartas)
+                while(objetoTocado.parent && (!objetoTocado.userData || !objetoTocado.userData.nombre)) {
+                     if(objetoTocado.parent.type === "Scene") break;
+                     objetoTocado = objetoTocado.parent;
+                }
+
+                // Verificamos si encontramos una carta válida
+                if (objetoTocado.userData && objetoTocado.userData.nombre) {
+                    toggleSeleccion(objetoTocado);
+                }
+            }
+        }
+
+        function toggleSeleccion(carta) {
+            if (carta.userData.seleccionada) {
+                carta.userData.seleccionada = false;
+                carta.scale.set(1, 1, 1); 
+                cartasSeleccionadas = cartasSeleccionadas.filter(c => c !== carta);
+            } else {
+                if (cartasSeleccionadas.length < 3) {
+                    carta.userData.seleccionada = true;
+                    carta.scale.set(1.15, 1.15, 1.15); 
+                    cartasSeleccionadas.push(carta);
+                }
+            }
+            actualizarUI();
+        }
+
+        function actualizarUI() {
+            const btn = document.getElementById('btn-elegir');
+            const count = cartasSeleccionadas.length;
+            if (count === 3) {
+                btn.classList.add('activo');
+                btn.innerText = "Revelar Destino";
+            } else {
+                btn.classList.remove('activo');
+                btn.innerText = `Elegir (${count}/3)`;
+            }
+        }
+
+        function confirmarSeleccion() {
+            if (cartasSeleccionadas.length !== 3) return;
+            faseActual = 2;
+            
+            const pageTitle = document.querySelector('.page-title');
+            if (pageTitle) { pageTitle.style.opacity = '0'; setTimeout(() => { pageTitle.style.display = 'none'; }, 400); }
+            const uiLayer = document.getElementById('ui-layer');
+            uiLayer.style.opacity = '0'; setTimeout(() => { uiLayer.style.display = 'none'; }, 500);
+
+            cartasSeleccionadas.forEach(carta => {
+                scene.attach(carta);
+                carta.userData.meshArte.visible = true; 
+            });
+
+            const targetsX = [-1.8, 0, 1.8];
+            const animData = [];
+
+            cartasSeleccionadas.forEach((carta, index) => {
+                const startPos = carta.position.clone();
+                const startRot = carta.rotation.clone();
+                const startScale = carta.scale.clone();
+                const midPos = new THREE.Vector3(targetsX[index], 0, 5.5); 
+                const midRot = new THREE.Euler(0, Math.PI, 0); 
+                const midScale = new THREE.Vector3(1, 1, 1); 
+                animData.push({ carta, startPos, startRot, startScale, midPos, midRot, midScale });
+            });
+
+            const unselectedData = [];
+            cartas.forEach(carta => {
+                if (!carta.userData.seleccionada) {
+                    const start = carta.position.clone();
+                    const final = new THREE.Vector3(
+                        start.x * 0.5 + (Math.random()-0.5), 
+                        (Math.random()-0.5)*2, 
+                        -15 
+                    );
+                    unselectedData.push({ carta, start, final });
+                }
+            });
+
+            animarTransicion(1800, (t) => {
+                animData.forEach(d => {
+                    d.carta.position.lerpVectors(d.startPos, d.midPos, t);
+                    d.carta.rotation.x = d.startRot.x + (d.midRot.x - d.startRot.x) * t;
+                    d.carta.rotation.y = d.startRot.y + (d.midRot.y - d.startRot.y) * t;
+                    d.carta.rotation.z = d.startRot.z + (d.midRot.z - d.startRot.z) * t;
+                    d.carta.scale.lerpVectors(d.startScale, d.midScale, t);
+                });
+                const opacidad = 1 - Math.min(1, t * 2);
+                unselectedData.forEach(d => {
+                    d.carta.position.lerpVectors(d.start, d.final, t);
+                    if(d.carta.children[0].material) d.carta.children[0].material.opacity = opacidad;
+                    if(d.carta.children[1].material) d.carta.children[1].material.opacity = opacidad;
+                });
+            }, () => {
+                carrusel.visible = false;
+                carrusel.clear(); 
+                setTimeout(() => { moverArribaYMostrarTextos(animData); }, 300);
+            });
+        }
+
+        function moverArribaYMostrarTextos(cartasData) {
+            function screenPercentYToWorldY(percent, worldZ) {
+                const fov = camera.fov * Math.PI / 180;
+                const depth = camera.position.z - worldZ;
+                const halfHeight = Math.tan(fov / 2) * depth;
+                const ndcY = 1 - 2 * percent;
+                return ndcY * halfHeight;
+            }
+            const desiredScreenPercent = 0.30;
+            const worldZ = 5.5;
+            const finalY = screenPercentYToWorldY(desiredScreenPercent, worldZ);
+
+            let textoMostrado = false;
+            animarTransicion(1000, (t) => {
+                cartasData.forEach(d => {
+                    const currentY = 0 + (finalY - 0) * t;
+                    d.carta.position.y = currentY;
+                });
+                if (!textoMostrado && t >= 0.4) {
+                    mostrarMensajesFinales();
+                    textoMostrado = true;
+                }
+            }, () => {
+                if (!textoMostrado) mostrarMensajesFinales();
+                faseActual = 3;
+            });
+        }
+
+        function mostrarMensajesFinales() {
+            const columnasIds = ['col-pasado', 'col-presente', 'col-futuro'];
+            const tituloIds = ['titulo-pasado', 'titulo-presente', 'titulo-futuro'];
+            const estadoIds = ['estado-pasado', 'estado-presente', 'estado-futuro'];
+            const textoIds = ['texto-pasado', 'texto-presente', 'texto-futuro'];
+            const tiempos = ['pasado', 'presente', 'futuro'];
+
+            cartasSeleccionadas.forEach((carta, index) => {
+                const datosUserData = carta.userData;
+                const idCarta = datosUserData.id;
+                const datosCompletos = DATA_CARTAS[idCarta] || DATA_CARTAS[0];
+                const esReves = datosUserData.esReves;
+                const estadoTexto = esReves ? "Invertida" : "Al Derecho";
+                const orientacionKey = esReves ? 'reves' : 'derecho';
+                const tiempoKey = tiempos[index]; 
+                
+                let mensajeFinal = "Mensaje no disponible.";
+                if (datosCompletos && datosCompletos.mensajes && datosCompletos.mensajes[tiempoKey]) {
+                    mensajeFinal = datosCompletos.mensajes[tiempoKey][orientacionKey];
+                }
+
+                document.getElementById(tituloIds[index]).innerText = datosCompletos.nombre;
+                document.getElementById(estadoIds[index]).innerText = estadoTexto;
+                document.getElementById(textoIds[index]).innerText = mensajeFinal;
+
+                const col = document.getElementById(columnasIds[index]);
+                const urlImagen = `url(./assets/img/${datosUserData.archivoImagen})`;
+                col.style.setProperty('--bg-carta', urlImagen);
+                col.style.opacity = '1';
+                col.style.transform = 'translateY(0)';
+            });
+        }
+
+        function animarTransicion(duracion, onUpdate, onComplete) {
+            const startTime = performance.now();
+            function loop(currentTime) {
+                const elapsed = currentTime - startTime;
+                let progress = Math.min(elapsed / duracion, 1);
+                const ease = 1 - Math.pow(1 - progress, 3);
+                onUpdate(ease);
+                if (progress < 1) requestAnimationFrame(loop);
+                else if (onComplete) onComplete();
+            }
+            requestAnimationFrame(loop);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

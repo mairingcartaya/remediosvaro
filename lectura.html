@@ -1,0 +1,272 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Elige lectura</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <style>
+        :root{--transition:400ms;--accent:rgba(255,255,255,0.95)}
+        html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+        
+        /* Fondo negro y centrado del contenido */
+        body{
+            background:#000;
+            color:#fff;
+            overflow:hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Título simple (recuperado de la intro anterior para que no quede vacío) */
+        h1 {
+            font-size: 48px; /* reducido para ocupar menos espacio */
+            text-align: center;
+            margin-bottom: 28px;
+            z-index: 10;
+            font-family: 'Ginebra', serif;
+            font-weight: 100;
+            letter-spacing: 4px; 
+            text-transform: uppercase;
+        }
+
+        /* Reading options (El rectángulo pequeño que querías conservar) */
+        #reading-options {
+            display: flex;
+            width: 98%; /* más ancho en pantallas pequeñas */
+            max-width: 1200px; /* mayor ancho máximo para un rectángulo más horizontal */
+            height: 320px; /* altura mantenida */
+            gap: 28px; /* separaciones ligeramente mayores */
+            z-index: 10;
+        }
+
+        .card-option {
+            flex-grow: 1;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: flex-grow 0.5s ease-in-out; /* ligeramente más rápido */
+            min-width: 40%; /* tarjetas más anchas para enfatizar horizontalidad */
+            border-radius: 14px; /* borde un poco más redondeado */
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+
+        .card-option::before{
+            content: '';
+            position: absolute;
+            inset: 0;
+            width:100%;
+            height:100%;
+            background-size:cover;
+            background-position:center;
+            filter: blur(0) brightness(1);
+            transition: filter 0.5s ease-in-out, transform 0.5s ease-in-out; /* sincronizado con flex-grow */
+        }
+        
+        /* Imágenes de fondo */
+        #card-single::before{ background-image: url('assets/img/1.jpg'); }
+        #card-spread::before{ background-image: url('assets/img/3.jpg'); }
+
+        .option-content{ position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; background: rgba(0,0,0,0.6); opacity:0; transition:opacity 0.25s ease-in-out; padding:32px; box-sizing:border-box; text-align:center }
+        .option-content h3{ font-family:'Helvetica',sans serif; font-size:1.6em; margin-bottom:10px;  color: var(--accent); }
+
+        /* Efectos Hover */
+        .card-option:hover{ flex-grow:1.4 }
+        /* durante la expansión la imagen se desenfoca y oscurece para mejorar contraste */
+        .card-option:hover::before{ filter: blur(6px) brightness(0.45); transform:scale(1.05); }
+        /* Mostrar el contenido sólo cuando la expansión termine (controlado por JS) */
+        .option-content.show { opacity: 1; transition: opacity 0.35s ease-in-out; }
+
+        /* Botón volver */
+        #btn-volver {
+            position: fixed;
+            top: 40px;
+            left: 40px;
+            z-index: 50;
+            text-decoration: none;
+            color: rgba(255, 255, 255, 0.9);
+            cursor: pointer;
+            transition: transform 0.3s ease-out, color 0.3s ease-out;
+        }
+
+        #btn-volver .material-symbols-outlined {
+            font-size: 60px;
+            font-variation-settings: 'FILL' 0, 'wght' 50, 'GRAD' 0, 'opsz' 40;
+        }
+
+        #btn-volver:hover { color: #ffffff; transform: scale(1.15); }
+
+        /* Custom spirit cursor variable and global cursor rule */
+        :root{
+            --spirit-cursor: url('assets/cursor/cursor.svg') 20 20, auto;
+        }
+        * { cursor: var(--spirit-cursor) !important; }
+
+        /* Spirit / luz decorativa */
+        .spirit{
+            position: fixed;
+            right: 28px;
+            bottom: 28px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #eaffff 0%, #bffcff 25%, #66f0ff 50%, rgba(102,240,255,0.12) 70%);
+            box-shadow: 0 0 8px rgba(102,240,255,0.9), 0 0 20px rgba(102,240,255,0.35);
+            pointer-events: auto; z-index: 2000;
+            animation: spiritFloat 4s ease-in-out infinite, spiritPulse 2.6s ease-in-out infinite;
+            transform: translate3d(0,0,0);
+        }
+        .spirit-info {
+            position: fixed;
+            right: 56px;
+            bottom: 28px;
+            width: 320px;
+            max-width: calc(100vw - 120px);
+            /* More whitish glass */
+            background: rgba(255,255,255,0.12);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            padding: 18px 18px;
+            border-radius: 48px;
+            color: #0f0f0f;
+            border: 1px solid rgba(255,255,255,0.18);
+            box-shadow: 0 8px 36px rgba(0,0,0,0.55);
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 0.22s ease, transform 0.22s ease;
+            pointer-events: none;
+            z-index: 80;
+            font-size: 13px;
+            line-height: 1.35;
+        }
+        .spirit-info.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+        .spirit-info p { margin: 0; padding-right: 8px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 300; font-size: 12px; }
+        .spirit-copy {
+            position: absolute; right: 12px; top: 10px; background: transparent; color: #fff; border: none;
+            padding: 6px; border-radius: 8px; cursor: pointer; font-size: 12px; display:flex; align-items:center; justify-content:center;
+        }
+        .spirit-copy svg { width: 20px; height: 20px; display: block; }
+        @keyframes spiritFloat{0%{transform: translateY(0)}50%{transform: translateY(-8px)}100%{transform: translateY(0)}}
+        @keyframes spiritPulse{0%{opacity:0.9}50%{opacity:1}100%{opacity:0.9}}
+
+        /* remove body cursor:none — custom cursor applied via global rule */
+    </style>
+</head>
+<body>
+
+    <a href="index.html" id="btn-volver" title="Volver a la pantalla principal">
+        <span class="material-symbols-outlined">arrow_circle_left</span>
+    </a>
+
+    <h1>ELIGE LA LECTURA</h1>
+
+    <div id="reading-options">
+        <div id="card-single" class="card-option">
+            <div class="option-content">
+                <h3>Un mensaje del universo</h3>
+                <p>Una respuesta puntual para tu alma. Deja que el cosmos te hable a través de una visión del universo de Remedios, ofreciéndote la claridad o la guía que necesitas integrar en tu momento actual.</p>
+            </div>
+        </div>
+        <div id="card-spread" class="card-option">
+            <div class="option-content">
+                <h3>Pasado - Presente - Futuro</h3>
+                <p>Una respuesta puntual para tu alma. Deja que el universo te hable a través de una sola imagen, ofreciéndote la claridad o la guía que necesitas integrar en tu momento actual.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function(){
+            // Lógica de navegación simple para las tarjetas
+            const cardSingle = document.getElementById('card-single');
+            const cardSpread = document.getElementById('card-spread');
+            
+            if(cardSingle) cardSingle.addEventListener('click', ()=> { location.href='1carta.html'; });
+            if(cardSpread) cardSpread.addEventListener('click', ()=> { location.href='3cartas.html'; });
+        })();
+    </script>
+
+    <script>
+    (function(){
+        // Lógica del cursor Spirit (movimiento + interacción)
+        const spirit = document.querySelector('.spirit');
+        const spiritInfo = document.getElementById('spirit-info');
+        const copyBtn = document.getElementById('spirit-copy');
+        if(!spirit) return;
+        const offset = 9;
+        document.addEventListener('mousemove', e=> spirit.style.transform = `translate3d(${e.clientX - offset}px, ${e.clientY - offset}px, 0)`);
+        document.addEventListener('touchmove', e=>{ if(e.touches && e.touches[0]) spirit.style.transform = `translate3d(${e.touches[0].clientX - offset}px, ${e.touches[0].clientY - offset}px, 0)`},{passive:true});
+
+        spirit.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            if(!spiritInfo) return;
+            const visible = spiritInfo.classList.toggle('visible');
+            spiritInfo.setAttribute('aria-hidden', visible ? 'false' : 'true');
+        });
+
+        document.addEventListener('click', (ev) => {
+            if(!spiritInfo) return;
+            if(spiritInfo.classList.contains('visible') && !spirit.contains(ev.target) && !spiritInfo.contains(ev.target)) {
+                spiritInfo.classList.remove('visible');
+                spiritInfo.setAttribute('aria-hidden','true');
+            }
+        });
+
+        if (copyBtn) {
+            copyBtn.addEventListener('click', async (ev) => {
+                ev.stopPropagation();
+                try {
+                    await navigator.clipboard.writeText(window.location.href);
+                    const previous = copyBtn.innerText;
+                    copyBtn.innerText = 'Copiado ✓';
+                    setTimeout(() => copyBtn.innerText = previous, 1400);
+                } catch (e) {
+                    prompt('Copia este enlace:', window.location.href);
+                }
+            });
+        }
+    })();
+    </script>
+
+    <script>
+    // Mostrar el texto de la opción sólo cuando la expansión (flex-grow) haya terminado
+    (function(){
+        const CARDS = document.querySelectorAll('.card-option');
+        CARDS.forEach(card => {
+            const content = card.querySelector('.option-content');
+            if(!content) return;
+            let fallback = null;
+
+            function handleTransition(e){
+                if(e.propertyName === 'flex-grow'){
+                    content.classList.add('show');
+                    card.removeEventListener('transitionend', handleTransition);
+                    if(fallback){ clearTimeout(fallback); fallback = null; }
+                }
+            }
+
+            function onEnter(){
+                // Esperamos al `transitionend` de la tarjeta; si no llega, usamos fallback
+                card.addEventListener('transitionend', handleTransition);
+                // fallback: si por alguna razón no se dispara transitionend, mostramos tras 600ms (más rápido)
+                fallback = setTimeout(()=>{ content.classList.add('show'); fallback = null; }, 600);
+            }
+
+            function onLeave(){
+                if(fallback){ clearTimeout(fallback); fallback = null; }
+                content.classList.remove('show');
+                card.removeEventListener('transitionend', handleTransition);
+            }
+
+            card.addEventListener('mouseenter', onEnter);
+            card.addEventListener('mouseleave', onLeave);
+            card.addEventListener('touchstart', onEnter, {passive:true});
+            card.addEventListener('touchend', onLeave);
+        });
+    })();
+    </script>
+
+</body>
+</html>
